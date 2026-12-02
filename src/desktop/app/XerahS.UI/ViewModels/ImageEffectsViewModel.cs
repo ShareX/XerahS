@@ -35,6 +35,8 @@ using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.Linq;
 using System.Reflection;
 using EditorImageHelpers = ShareX.ImageEditor.Core.ImageEffects.Helpers.ImageHelpers;
 using XerahS.Common;
@@ -50,8 +52,10 @@ namespace XerahS.UI.ViewModels
         private TaskSettingsImage settings;
         private EditorCore editorCore;
         private SKBitmap? sourcePreviewBitmap;
-        private const int PreviewSize = 256;
+        private const int PreviewWidth = 320;
+        private const int PreviewHeight = 220;
         private bool isSyncSuspended;
+        private bool _isSyncingEffectItems;
         private readonly IViewDialogService _dialogService;
 
         private bool canUndo;
@@ -83,12 +87,39 @@ namespace XerahS.UI.ViewModels
 
         public ObservableCollection<ImageEffect> Effects { get; private set; } = new ObservableCollection<ImageEffect>();
 
+        public ObservableCollection<ImageEffectListItem> EffectItems { get; } = new ObservableCollection<ImageEffectListItem>();
+
         private ImageEffect? selectedEffect;
         public ImageEffect? SelectedEffect
         {
             get => selectedEffect;
-            set => SetProperty(ref selectedEffect, value);
+            set
+            {
+                if (SetProperty(ref selectedEffect, value))
+                {
+                    SyncSelectedEffectItemFromSelectedEffect();
+                    OnPropertyChanged(nameof(HasSelectedEffect));
+                    UpdateEffectActionStates();
+                }
+            }
         }
+
+        private ImageEffectListItem? selectedEffectItem;
+        public ImageEffectListItem? SelectedEffectItem
+        {
+            get => selectedEffectItem;
+            set
+            {
+                if (SetProperty(ref selectedEffectItem, value))
+                {
+                    SelectedEffect = value?.Effect;
+                }
+            }
+        }
+
+        public bool HasSelectedEffect => SelectedEffect != null;
+
+        public bool HasEffects => Effects.Count > 0;
 
         public List<EffectCategory> AvailableEffects { get; private set; } = new();
 
@@ -98,6 +129,28 @@ namespace XerahS.UI.ViewModels
             get => previewBitmap;
             private set => SetProperty(ref previewBitmap, value);
         }
+
+        private string previewDimensionsText = string.Empty;
+        public string PreviewDimensionsText
+        {
+            get => previewDimensionsText;
+            private set => SetProperty(ref previewDimensionsText, value);
+        }
+
+        private string? previewErrorMessage;
+        public string? PreviewErrorMessage
+        {
+            get => previewErrorMessage;
+            private set
+            {
+                if (SetProperty(ref previewErrorMessage, value))
+                {
+                    OnPropertyChanged(nameof(HasPreviewError));
+                }
+            }
+        }
+
+        public bool HasPreviewError => !string.IsNullOrWhiteSpace(PreviewErrorMessage);
 
         public ImageEffectsViewModel(TaskSettingsImage settings, EditorCore editorCore, IViewDialogService dialogService)
         {
@@ -118,17 +171,89 @@ namespace XerahS.UI.ViewModels
                 {
                     Effects.Add(effect);
                 }
+                SyncEffectItemsFromEffects();
                 SelectedEffect = Effects.FirstOrDefault();
             }
             finally
             {
                 isSyncSuspended = false;
                 SyncToSettings();
+                UpdateEffectActionStates();
             }
             UpdatePreview();
 
             editorCore.HistoryChanged += OnHistoryChanged;
-            Effects.CollectionChanged += (s, e) => SyncToSettings();
+            Effects.CollectionChanged += OnEffectsCollectionChanged;
+        }
+
+        private void OnEffectsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (!_isSyncingEffectItems)
+            {
+                SyncEffectItemsFromEffects();
+            }
+
+            OnPropertyChanged(nameof(HasEffects));
+            UpdateEffectActionStates();
+            SyncToSettings();
+        }
+
+        private void SyncEffectItemsFromEffects()
+        {
+            _isSyncingEffectItems = true;
+            try
+            {
+                EffectItems.Clear();
+                foreach (var effect in Effects)
+                {
+                    EffectItems.Add(new ImageEffectListItem(effect));
+                }
+
+                SyncSelectedEffectItemFromSelectedEffect();
+            }
+            finally
+            {
+                _isSyncingEffectItems = false;
+            }
+        }
+
+        private void SyncSelectedEffectItemFromSelectedEffect()
+        {
+            ImageEffectListItem? matching = selectedEffect == null
+                ? null
+                : EffectItems.FirstOrDefault(item => ReferenceEquals(item.Effect, selectedEffect));
+
+            if (!ReferenceEquals(selectedEffectItem, matching))
+            {
+                selectedEffectItem = matching;
+                OnPropertyChanged(nameof(SelectedEffectItem));
+            }
+        }
+
+        private void UpdateEffectActionStates()
+        {
+            RemoveEffectCommand.NotifyCanExecuteChanged();
+            DuplicateEffectCommand.NotifyCanExecuteChanged();
+            MoveEffectUpCommand.NotifyCanExecuteChanged();
+            MoveEffectDownCommand.NotifyCanExecuteChanged();
+            ClearEffectsCommand.NotifyCanExecuteChanged();
+        }
+
+        public static string FormatEffectSummary(ImageEffect effect)
+        {
+            return effect switch
+            {
+                ResizeCanvasImageEffect c => $"Resize canvas: {c.Left}, {c.Top}, {c.Right}, {c.Bottom}",
+                DrawBackgroundEffect b => b.UseGradient && b.GradientStops != null && b.GradientStops.Count >= 2
+                    ? $"Background: {b.GradientType} ({b.GradientStops.Count} stops)"
+                    : $"Background: {b.Color.Red}, {b.Color.Green}, {b.Color.Blue}",
+                ShadowImageEffect s => $"Shadow: {s.Size}",
+                BorderImageEffect b => $"Border: {b.Size}",
+                OutlineImageEffect o => $"Outline: {o.Size}",
+                GlowImageEffect g => $"Glow: {g.Size}",
+                AutoCropImageEffect a => a.Tolerance > 0 ? $"Auto crop: {a.Tolerance}" : "Auto crop",
+                _ => effect.Name
+            };
         }
 
         /// <summary>
@@ -165,7 +290,11 @@ namespace XerahS.UI.ViewModels
 
         public event EventHandler? SettingsChanged;
 
-        public void NotifyEffectSettingsChanged() => SettingsChanged?.Invoke(this, EventArgs.Empty);
+        public void NotifyEffectSettingsChanged()
+        {
+            SelectedEffectItem?.RefreshDisplayName();
+            SettingsChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         private void SyncToSettings()
         {
@@ -237,44 +366,72 @@ namespace XerahS.UI.ViewModels
 
             try
             {
-                sourcePreviewBitmap = new SKBitmap(PreviewSize, PreviewSize);
+                sourcePreviewBitmap = new SKBitmap(PreviewWidth, PreviewHeight);
                 using var canvas = new SKCanvas(sourcePreviewBitmap);
 
-                using var bgPaint = new SKPaint { Color = SKColors.White };
-                canvas.DrawRect(0, 0, PreviewSize, PreviewSize, bgPaint);
+                using var cardShader = SKShader.CreateLinearGradient(
+                    new SKPoint(0, 0),
+                    new SKPoint(0, PreviewHeight),
+                    [new SKColor(46, 46, 48), new SKColor(32, 32, 34)],
+                    [0f, 1f],
+                    SKShaderTileMode.Clamp);
+                using var cardPaint = new SKPaint { Shader = cardShader, IsAntialias = true };
+                canvas.DrawRect(0, 0, PreviewWidth, PreviewHeight, cardPaint);
 
-                using var paint = new SKPaint
+                float cx = PreviewWidth / 2f;
+                float cy = PreviewHeight / 2f - 4f;
+                float rx = 44f;
+                float ry = 22f;
+                float h = 50f;
+
+                var top = new SKPoint(cx, cy - h * 0.5f - ry);
+                var right = new SKPoint(cx + rx, cy - h * 0.5f);
+                var center = new SKPoint(cx, cy - h * 0.5f + ry);
+                var left = new SKPoint(cx - rx, cy - h * 0.5f);
+                var bottom = new SKPoint(cx, cy + h * 0.5f + ry);
+                var leftBottom = new SKPoint(cx - rx, cy + h * 0.5f);
+                var rightBottom = new SKPoint(cx + rx, cy + h * 0.5f);
+
+                DrawPolygon(canvas, new SKColor(58, 179, 255), top, right, center, left);
+                DrawPolygon(canvas, new SKColor(28, 134, 224), left, center, bottom, leftBottom);
+                DrawPolygon(canvas, new SKColor(19, 104, 186), center, right, rightBottom, bottom);
+
+                using var edgePaint = new SKPaint
                 {
-                    Color = new SKColor(70, 130, 180),
-                    IsAntialias = true,
-                    Style = SKPaintStyle.Fill
-                };
-
-                // Draw an 'F' shape or similar asymmetric pattern
-                float padding = PreviewSize * 0.2f;
-                float width = PreviewSize * 0.6f;
-                float height = PreviewSize * 0.6f;
-                float thickness = width * 0.25f;
-
-                // Vertical bar
-                canvas.DrawRect(padding, padding, thickness, height, paint);
-                // Top horizontal bar
-                canvas.DrawRect(padding, padding, width, thickness, paint);
-                // Middle horizontal bar
-                canvas.DrawRect(padding, padding + height * 0.4f, width * 0.7f, thickness, paint);
-
-                using var textPaint = new SKPaint
-                {
-                    Color = SKColors.Black,
+                    Color = new SKColor(180, 226, 255, 110),
+                    Style = SKPaintStyle.Stroke,
+                    StrokeWidth = 1.25f,
                     IsAntialias = true
                 };
-                using var textFont = new SKFont(SKTypeface.Default, 20);
-                canvas.DrawText("Preview", padding, PreviewSize - padding / 2, SKTextAlign.Left, textFont, textPaint);
+                using var edgeBuilder = new SKPathBuilder();
+                edgeBuilder.MoveTo(top);
+                edgeBuilder.LineTo(right);
+                edgeBuilder.LineTo(rightBottom);
+                edgeBuilder.LineTo(bottom);
+                edgeBuilder.LineTo(leftBottom);
+                edgeBuilder.LineTo(left);
+                edgeBuilder.Close();
+                using var edgePath = edgeBuilder.Detach();
+                canvas.DrawPath(edgePath, edgePaint);
             }
             catch
             {
                 // Ignore errors
             }
+        }
+
+        private static void DrawPolygon(SKCanvas canvas, SKColor color, params SKPoint[] points)
+        {
+            using var builder = new SKPathBuilder();
+            builder.AddPoly(points, close: true);
+            using var path = builder.Detach();
+            using var paint = new SKPaint
+            {
+                Color = color,
+                Style = SKPaintStyle.Fill,
+                IsAntialias = true
+            };
+            canvas.DrawPath(path, paint);
         }
 
         public void UpdatePreview()
@@ -288,12 +445,14 @@ namespace XerahS.UI.ViewModels
                 foreach (var effect in Effects)
                 {
                     var processed = effect.Apply(result);
-                    if (processed != result)
+                    if (!ReferenceEquals(processed, result))
                     {
                         result.Dispose();
                         result = processed;
                     }
                 }
+
+                PreviewDimensionsText = $"{result.Width} \u00d7 {result.Height}";
 
                 // Convert SKBitmap to Avalonia Bitmap
                 using var data = result.Encode(SKEncodedImageFormat.Png, 100);
@@ -301,6 +460,12 @@ namespace XerahS.UI.ViewModels
                 data.SaveTo(stream);
                 stream.Position = 0;
                 PreviewBitmap = new Bitmap(stream);
+                PreviewErrorMessage = null;
+            }
+            catch (Exception ex)
+            {
+                PreviewDimensionsText = string.Empty;
+                PreviewErrorMessage = ex.Message;
             }
             finally
             {
@@ -731,16 +896,105 @@ namespace XerahS.UI.ViewModels
             return false;
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(HasSelectedEffect))]
         public void RemoveEffect()
         {
-            if (SelectedEffect != null)
+            if (SelectedEffect == null)
             {
-                Effects.Remove(SelectedEffect);
-                SelectedEffect = Effects.FirstOrDefault();
-                UpdatePreview();
-                SyncToSettings();
+                return;
             }
+
+            int index = Effects.IndexOf(SelectedEffect);
+            Effects.Remove(SelectedEffect);
+
+            if (Effects.Count > 0)
+            {
+                int nextIndex = Math.Clamp(index, 0, Effects.Count - 1);
+                SelectedEffect = Effects[nextIndex];
+            }
+            else
+            {
+                SelectedEffect = null;
+            }
+
+            UpdatePreview();
+            SyncToSettings();
+        }
+
+        [RelayCommand(CanExecute = nameof(HasSelectedEffect))]
+        public void DuplicateEffect()
+        {
+            if (SelectedEffect == null)
+            {
+                return;
+            }
+
+            ImageEffect? clone = ImageEffectPresetSerializer.CloneEffect(SelectedEffect);
+            if (clone == null)
+            {
+                return;
+            }
+
+            int index = Effects.IndexOf(SelectedEffect);
+            int insertIndex = index >= 0 ? index + 1 : Effects.Count;
+            Effects.Insert(insertIndex, clone);
+            SelectedEffect = clone;
+            UpdatePreview();
+            SyncToSettings();
+        }
+
+        private bool CanMoveEffectUp() => SelectedEffect != null && Effects.IndexOf(SelectedEffect) > 0;
+
+        [RelayCommand(CanExecute = nameof(CanMoveEffectUp))]
+        public void MoveEffectUp() => MoveSelectedEffect(-1);
+
+        private bool CanMoveEffectDown()
+        {
+            if (SelectedEffect == null)
+            {
+                return false;
+            }
+
+            int index = Effects.IndexOf(SelectedEffect);
+            return index >= 0 && index < Effects.Count - 1;
+        }
+
+        [RelayCommand(CanExecute = nameof(CanMoveEffectDown))]
+        public void MoveEffectDown() => MoveSelectedEffect(1);
+
+        private void MoveSelectedEffect(int delta)
+        {
+            if (SelectedEffect == null)
+            {
+                return;
+            }
+
+            int index = Effects.IndexOf(SelectedEffect);
+            int targetIndex = index + delta;
+            if (index < 0 || targetIndex < 0 || targetIndex >= Effects.Count)
+            {
+                return;
+            }
+
+            ImageEffect moving = SelectedEffect;
+            Effects.Move(index, targetIndex);
+            SelectedEffect = moving;
+            UpdatePreview();
+            SyncToSettings();
+        }
+
+        [RelayCommand(CanExecute = nameof(HasEffects))]
+        public void ClearEffects()
+        {
+            if (Effects.Count == 0)
+            {
+                return;
+            }
+
+            Effects.Clear();
+            SelectedEffect = null;
+            UpdatePreview();
+            SyncToSettings();
         }
 
         [RelayCommand]
@@ -810,6 +1064,20 @@ namespace XerahS.UI.ViewModels
             return ImageEffectPresetImporter.LoadPresetFile(filePath);
         }
 
+    }
+
+    public sealed class ImageEffectListItem : ViewModelBase
+    {
+        public ImageEffect Effect { get; }
+
+        public string DisplayName => ImageEffectsViewModel.FormatEffectSummary(Effect);
+
+        public ImageEffectListItem(ImageEffect effect)
+        {
+            Effect = effect ?? throw new ArgumentNullException(nameof(effect));
+        }
+
+        public void RefreshDisplayName() => OnPropertyChanged(nameof(DisplayName));
     }
 
     public class EffectCategory

@@ -34,10 +34,10 @@ public partial class TaskImageSettingsPanel : UserControl
     {
         InitializeComponent();
 
-        var propertyGrid = this.FindControl<PropertyGrid>("EffectPropertyGrid");
-        if (propertyGrid != null)
+        var optionsPanel = this.FindControl<ImageEffectOptionsPanel>("EffectOptionsPanel");
+        if (optionsPanel != null)
         {
-            propertyGrid.PropertyValueChanged += (_, _) =>
+            optionsPanel.EffectPropertyChanged += (_, _) =>
             {
                 if (DataContext is TaskSettingsViewModel vm)
                 {

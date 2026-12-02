@@ -80,6 +80,16 @@ public static class ImageEffectPresetSerializer
         }
     }
 
+    public static ImageEffect? CloneEffect(ImageEffect effect)
+    {
+        if (effect == null) throw new ArgumentNullException(nameof(effect));
+
+        var settings = CreateSerializerSettings();
+        string json = JsonConvert.SerializeObject(new List<ImageEffect> { effect }, settings);
+        var cloned = JsonConvert.DeserializeObject<List<ImageEffect>>(json, settings);
+        return cloned?.FirstOrDefault();
+    }
+
     internal static JsonSerializerSettings CreateSerializerSettings()
     {
         return new JsonSerializerSettings

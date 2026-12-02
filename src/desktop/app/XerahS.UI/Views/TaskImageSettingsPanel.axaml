@@ -4,8 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:XerahS.UI.ViewModels"
              xmlns:controls="using:XerahS.UI.Controls"
-             xmlns:imagefx="clr-namespace:ShareX.ImageEditor.Core.ImageEffects;assembly=ShareX.ImageEditor"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="640"
              x:Class="XerahS.UI.Views.TaskImageSettingsPanel"
              x:DataType="vm:TaskSettingsViewModel">
 
@@ -59,57 +58,226 @@
 
             <!-- Effects Tab -->
             <TabItem Header="Effects">
-                <Grid RowDefinitions="Auto, *" Margin="8">
-                    <!-- Top Toolbar -->
-                    <Border Grid.Row="0" Margin="0,0,0,16" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
-                        <Grid ColumnDefinitions="*, Auto">
-                            <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                                <TextBlock Text="Preset:" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding ImageEffects.Name}" VerticalAlignment="Center"/>
+                <Grid ColumnDefinitions="280, 12, 330, 12, *" Margin="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                    <!-- Column 0: Preset + Effects List -->
+                    <Grid Grid.Column="0" RowDefinitions="Auto, 12, *">
+                        <Border Grid.Row="0"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                CornerRadius="6"
+                                Padding="12">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Preset" FontWeight="SemiBold"/>
+                                <TextBox Text="{Binding ImageEffects.Name}"
+                                         PlaceholderText="Preset name"
+                                         AutomationProperties.Name="Image Effects Preset Name"/>
+                                <Grid ColumnDefinitions="*, 8, *">
+                                    <Button Grid.Column="0"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Center"
+                                            Command="{Binding ImageEffects.ImportEffectsCommand}"
+                                            Content="Import..."
+                                            AutomationProperties.Name="Import Image Effects Preset"/>
+                                    <Button Grid.Column="2"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Center"
+                                            Command="{Binding ImageEffects.SavePresetCommand}"
+                                            Content="Export..."
+                                            AutomationProperties.Name="Export Image Effects Preset"/>
+                                </Grid>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                                <Button Command="{Binding ImageEffects.ImportEffectsCommand}" Content="Import..." AutomationProperties.Name="Import Image Effects Preset"/>
-                                <Button Command="{Binding ImageEffects.SavePresetCommand}" Content="Export..." AutomationProperties.Name="Export Image Effects Preset"/>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
+                        </Border>
 
-                    <!-- Main Content -->
-                    <Grid Grid.Row="1" ColumnDefinitions="1.1*, 16, 1.1*, 16, 1.3*" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                        <!-- Effects List -->
-                        <Grid Grid.Column="0" RowDefinitions="Auto, *, Auto">
-                            <TextBlock Grid.Row="0" Text="Active Effects" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
-                                <ListBox ItemsSource="{Binding ImageEffects.Effects}" SelectedItem="{Binding ImageEffects.SelectedEffect}" Background="Transparent" BorderThickness="0"
+                        <Border Grid.Row="2"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                CornerRadius="6"
+                                Padding="12">
+                            <Grid RowDefinitions="Auto, *, Auto" RowSpacing="8">
+                                <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
+                                    <TextBlock Text="Effects" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="1"
+                                            Width="30"
+                                            Height="30"
+                                            Padding="0"
+                                            Command="{Binding ImageEffects.RefreshPreviewCommand}"
+                                            ToolTip.Tip="Refresh preview"
+                                            AutomationProperties.Name="Refresh Effect Preview">
+                                        <PathIcon Data="M17.65,6.35 C16.2,4.9 14.21,4 12,4 C7.58,4 4.01,7.58 4.01,12 C4.01,16.42 7.58,20 12,20 C15.73,20 18.84,17.45 19.73,14 H17.65 C16.83,16.33 14.61,18 12,18 C8.69,18 6,15.31 6,12 C6,8.69 8.69,6 12,6 C13.66,6 15.14,6.69 16.22,7.78 L13,11 H20 V4 L17.65,6.35 Z"
+                                                  Width="14"
+                                                  Height="14"/>
+                                    </Button>
+                                </Grid>
+
+                                <ListBox Grid.Row="1"
+                                         ItemsSource="{Binding ImageEffects.EffectItems}"
+                                         SelectedItem="{Binding ImageEffects.SelectedEffectItem}"
+                                         Background="Transparent"
+                                         BorderThickness="0"
                                          AutomationProperties.Name="Active Effects List">
+                                    <ListBox.Styles>
+                                        <Style Selector="ListBoxItem">
+                                            <Setter Property="Padding" Value="8,6"/>
+                                            <Setter Property="MinHeight" Value="30"/>
+                                        </Style>
+                                    </ListBox.Styles>
                                     <ListBox.ItemTemplate>
-                                        <DataTemplate x:DataType="imagefx:ImageEffect">
-                                            <TextBlock Text="{Binding Name}"/>
+                                        <DataTemplate x:DataType="vm:ImageEffectListItem">
+                                            <TextBlock Text="{Binding DisplayName}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"/>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
-                            </Border>
-                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                                <Button Content="Add Effect" Command="{Binding ImageEffects.OpenEffectBrowserDialogCommand}" AutomationProperties.Name="Add Effect Browser"/>
-                                <Button Command="{Binding ImageEffects.RemoveEffectCommand}" Content="Remove" AutomationProperties.Name="Remove Selected Effect"/>
-                            </StackPanel>
-                        </Grid>
 
-                        <!-- Properties -->
-                        <Grid Grid.Column="2" RowDefinitions="Auto, *">
-                            <TextBlock Grid.Row="0" Text="Properties" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6" Padding="8">
-                                <controls:PropertyGrid x:Name="EffectPropertyGrid" SelectedObject="{Binding ImageEffects.SelectedEffect}" AutomationProperties.Name="Effect Properties"/>
-                            </Border>
-                        </Grid>
+                                <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="4">
+                                    <Button Grid.Column="0"
+                                            Height="32"
+                                            Padding="0"
+                                            HorizontalAlignment="Stretch"
+                                            Command="{Binding ImageEffects.OpenEffectBrowserDialogCommand}"
+                                            ToolTip.Tip="Add effect"
+                                            AutomationProperties.Name="Add Effect Browser">
+                                        <PathIcon Data="M11,4 H13 V11 H20 V13 H13 V20 H11 V13 H4 V11 H11 Z"
+                                                  Width="13"
+                                                  Height="13"/>
+                                    </Button>
+                                    <Button Grid.Column="1"
+                                            Height="32"
+                                            Padding="0"
+                                            HorizontalAlignment="Stretch"
+                                            Command="{Binding ImageEffects.RemoveEffectCommand}"
+                                            ToolTip.Tip="Remove effect"
+                                            AutomationProperties.Name="Remove Selected Effect">
+                                        <PathIcon Data="M4,11 H20 V13 H4 Z"
+                                                  Width="13"
+                                                  Height="13"/>
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Height="32"
+                                            Padding="0"
+                                            HorizontalAlignment="Stretch"
+                                            Command="{Binding ImageEffects.DuplicateEffectCommand}"
+                                            ToolTip.Tip="Duplicate effect"
+                                            AutomationProperties.Name="Duplicate Selected Effect">
+                                        <PathIcon Data="M16,1 H4 C2.9,1 2,1.9 2,3 V17 H4 V3 H16 V1 Z M19,5 H8 C6.9,5 6,5.9 6,7 V21 C6,22.1 6.9,23 8,23 H19 C20.1,23 21,22.1 21,21 V7 C21,5.9 20.1,5 19,5 Z M19,21 H8 V7 H19 V21 Z"
+                                                  Width="13"
+                                                  Height="13"/>
+                                    </Button>
+                                    <Button Grid.Column="3"
+                                            Height="32"
+                                            Padding="0"
+                                            HorizontalAlignment="Stretch"
+                                            Command="{Binding ImageEffects.MoveEffectUpCommand}"
+                                            ToolTip.Tip="Move up"
+                                            AutomationProperties.Name="Move Effect Up">
+                                        <PathIcon Data="M12,4 L4,12 H9 V20 H15 V12 H20 Z"
+                                                  Width="13"
+                                                  Height="13"/>
+                                    </Button>
+                                    <Button Grid.Column="4"
+                                            Height="32"
+                                            Padding="0"
+                                            HorizontalAlignment="Stretch"
+                                            Command="{Binding ImageEffects.MoveEffectDownCommand}"
+                                            ToolTip.Tip="Move down"
+                                            AutomationProperties.Name="Move Effect Down">
+                                        <PathIcon Data="M12,20 L20,12 H15 V4 H9 V12 H4 Z"
+                                                  Width="13"
+                                                  Height="13"/>
+                                    </Button>
+                                    <Button Grid.Column="5"
+                                            Height="32"
+                                            Padding="0"
+                                            HorizontalAlignment="Stretch"
+                                            Command="{Binding ImageEffects.ClearEffectsCommand}"
+                                            ToolTip.Tip="Clear effects"
+                                            AutomationProperties.Name="Clear All Effects">
+                                        <PathIcon Data="M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 18,19 V7 H6 V19 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 V4 Z"
+                                                  Width="13"
+                                                  Height="13"/>
+                                    </Button>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
 
-                        <!-- Preview -->
-                        <Grid Grid.Column="4" RowDefinitions="Auto, *">
-                            <TextBlock Grid.Row="0" Text="Preview" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6" MinHeight="260">
-                                <Image Source="{Binding ImageEffects.PreviewBitmap}" Stretch="Uniform" Margin="10" AutomationProperties.Name="Effect Preview"/>
-                            </Border>
+                    <!-- Column 2: Effect Options -->
+                    <Border Grid.Column="2"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            CornerRadius="6"
+                            Padding="12">
+                        <controls:ImageEffectOptionsPanel x:Name="EffectOptionsPanel"
+                                                          SelectedEffect="{Binding ImageEffects.SelectedEffect}"
+                                                          AutomationProperties.Name="Effect Properties"/>
+                    </Border>
+
+                    <!-- Column 4: Preview -->
+                    <Grid Grid.Column="4" RowDefinitions="Auto, *" RowSpacing="8">
+                        <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
+                            <TextBlock Text="Preview" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding ImageEffects.PreviewDimensionsText}"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"/>
                         </Grid>
+                        <Border Grid.Row="1"
+                                BorderThickness="1"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                CornerRadius="6"
+                                ClipToBounds="True"
+                                MinHeight="260">
+                            <Border.Background>
+                                <DrawingBrush TileMode="Tile" Stretch="None" SourceRect="0,0,16,16" DestinationRect="0,0,16,16">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="#1E1E1E">
+                                                <GeometryDrawing.Geometry>
+                                                    <RectangleGeometry Rect="0,0,16,16"/>
+                                                </GeometryDrawing.Geometry>
+                                            </GeometryDrawing>
+                                            <GeometryDrawing Brush="#282828">
+                                                <GeometryDrawing.Geometry>
+                                                    <GeometryGroup>
+                                                        <RectangleGeometry Rect="0,0,8,8"/>
+                                                        <RectangleGeometry Rect="8,8,8,8"/>
+                                                    </GeometryGroup>
+                                                </GeometryDrawing.Geometry>
+                                            </GeometryDrawing>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Image Source="{Binding ImageEffects.PreviewBitmap}"
+                                       Stretch="Uniform"
+                                       StretchDirection="DownOnly"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       RenderOptions.BitmapInterpolationMode="HighQuality"
+                                       Margin="16"
+                                       AutomationProperties.Name="Effect Preview"/>
+                                <Border Padding="8,4"
+                                        Margin="8"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        IsVisible="{Binding ImageEffects.HasPreviewError}">
+                                    <TextBlock Text="{Binding ImageEffects.PreviewErrorMessage}"
+                                               Foreground="#FF6B6B"
+                                               TextWrapping="Wrap"
+                                               FontSize="12"/>
+                                </Border>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </Grid>
             </TabItem>
