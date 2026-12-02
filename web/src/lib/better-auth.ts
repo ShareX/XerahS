@@ -21,6 +21,7 @@ import { jwt, twoFactor } from "better-auth/plugins";
 import { PostgresDialect } from "kysely";
 import pg from "pg";
 
+import { withTransientDbRetry } from "./db-retry";
 import { sendEmail } from "./email";
 import { verifyPasswordWithLegacy } from "./legacy-password";
 
@@ -42,11 +43,21 @@ let pool: pg.Pool | undefined;
 
 /** One pool per server instance for Better Auth and application RPCs. */
 export function databasePool(): pg.Pool {
-  pool ??= new pg.Pool({
-    connectionString: process.env.DATABASE_URL,
-    max: 5,
-    idleTimeoutMillis: 10_000,
-  });
+  if (!pool) {
+    pool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 5,
+      idleTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
+    });
+    pool.on("error", (error: Error & { code?: string }) => {
+      console.error("pg_pool_idle_client_error", {
+        code: error.code ?? null,
+        message: error.message,
+      });
+    });
+  }
   return pool;
 }
 
@@ -54,11 +65,13 @@ async function markSessionStrong(
   sessionId: string,
   method: string,
 ): Promise<void> {
-  await databasePool().query(
-    `update auth.sessions
-        set aal = 'aal2', strong_auth_at = clock_timestamp(), strong_auth_method = $2, updated_at = clock_timestamp()
-      where id = $1`,
-    [sessionId, method],
+  await withTransientDbRetry(() =>
+    databasePool().query(
+      `update auth.sessions
+          set aal = 'aal2', strong_auth_at = clock_timestamp(), strong_auth_method = $2, updated_at = clock_timestamp()
+        where id = $1`,
+      [sessionId, method],
+    ),
   );
 }
 

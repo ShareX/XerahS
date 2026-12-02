@@ -37,6 +37,14 @@ async function loadSettingsData(): Promise<SettingsData | null> {
     ) {
       return null;
     }
+    console.error("settings_page_load_failed", {
+      name: error instanceof Error ? error.name : "unknown",
+      code:
+        typeof error === "object" && error !== null && "code" in error
+          ? String((error as { code?: unknown }).code)
+          : null,
+      message: error instanceof Error ? error.message : String(error),
+    });
     throw error;
   }
 }

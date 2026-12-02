@@ -3,6 +3,10 @@ import "server-only";
 import type { PoolClient } from "pg";
 
 import { databasePool } from "@/lib/better-auth";
+import {
+  isTransientDatabaseConnectionError,
+  withTransientDbRetry,
+} from "@/lib/db-retry";
 import { ApiError, mapDatabaseError } from "@/lib/errors";
 
 export interface AccountSummary {
@@ -49,24 +53,38 @@ async function withClient<T>(
   client: DatabaseClient,
   work: (connection: PoolClient) => Promise<T>,
 ): Promise<T> {
-  const connection = await databasePool().connect();
+  const connection = await withTransientDbRetry(async () => {
+    const conn = await databasePool().connect();
+    try {
+      await conn.query("begin");
+      await conn.query(
+        `set local role ${client.role === "service_role" ? "service_role" : "authenticated"}`,
+      );
+      await conn.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify(client.claims),
+      ]);
+      return conn;
+    } catch (error) {
+      conn.release(true);
+      throw error;
+    }
+  });
+  let destroyOnRelease = false;
   try {
-    await connection.query("begin");
-    await connection.query(
-      `set local role ${client.role === "service_role" ? "service_role" : "authenticated"}`,
-    );
-    await connection.query(
-      "select set_config('request.jwt.claims', $1, true)",
-      [JSON.stringify(client.claims)],
-    );
     const result = await work(connection);
     await connection.query("commit");
     return result;
   } catch (error) {
-    await connection.query("rollback").catch(() => undefined);
+    if (isTransientDatabaseConnectionError(error)) {
+      destroyOnRelease = true;
+    } else {
+      await connection.query("rollback").catch(() => {
+        destroyOnRelease = true;
+      });
+    }
     throw error;
   } finally {
-    connection.release();
+    connection.release(destroyOnRelease);
   }
 }
 
@@ -135,9 +153,11 @@ export async function query<T>(
   values: unknown[] = [],
 ): Promise<T[]> {
   try {
-    return await withClient(
-      client,
-      async (connection) => (await connection.query(sql, values)).rows as T[],
+    return await withTransientDbRetry(() =>
+      withClient(
+        client,
+        async (connection) => (await connection.query(sql, values)).rows as T[],
+      ),
     );
   } catch (error) {
     throw mapDatabaseError(error);
@@ -158,5 +178,7 @@ function firstRow<T>(data: unknown): T {
 export async function getAccountSummary(
   client: DatabaseClient,
 ): Promise<AccountSummary> {
-  return firstRow<AccountSummary>(await rpc(client, "get_my_account_summary"));
+  return firstRow<AccountSummary>(
+    await withTransientDbRetry(() => rpc(client, "get_my_account_summary")),
+  );
 }

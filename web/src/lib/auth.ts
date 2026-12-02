@@ -17,6 +17,7 @@ import {
   databasePool,
 } from "@/lib/better-auth";
 import type { DatabaseClient } from "@/lib/database";
+import { withTransientDbRetry } from "@/lib/db-retry";
 import { getServerEnv } from "@/lib/env";
 import { ApiError } from "@/lib/errors";
 import { bearerAccessToken } from "@/lib/request";
@@ -64,11 +65,13 @@ interface SessionRow {
 }
 
 async function loadSession(sessionId: string): Promise<SessionRow | null> {
-  const { rows } = await databasePool().query<SessionRow>(
-    `select s.user_id, s.aal, s.strong_auth_at, s.strong_auth_method, s.kind, u.email, u.email_confirmed_at
-       from auth.sessions s join auth.users u on u.id = s.user_id
-      where s.id = $1 and (u.banned_until is null or u.banned_until <= clock_timestamp())`,
-    [sessionId],
+  const { rows } = await withTransientDbRetry(() =>
+    databasePool().query<SessionRow>(
+      `select s.user_id, s.aal, s.strong_auth_at, s.strong_auth_method, s.kind, u.email, u.email_confirmed_at
+         from auth.sessions s join auth.users u on u.id = s.user_id
+        where s.id = $1 and (u.banned_until is null or u.banned_until <= clock_timestamp())`,
+      [sessionId],
+    ),
   );
   return rows[0] ?? null;
 }
@@ -80,12 +83,14 @@ let keySet:
 
 async function signingKeys() {
   if (keySet && keySet.expires > Date.now()) return keySet.get;
-  const { rows } = await databasePool().query<{
-    id: string;
-    publicKey: string;
-    alg: string | null;
-  }>(
-    `select id, "publicKey", alg from better_auth.jwks where "expiresAt" is null or "expiresAt" > clock_timestamp()`,
+  const { rows } = await withTransientDbRetry(() =>
+    databasePool().query<{
+      id: string;
+      publicKey: string;
+      alg: string | null;
+    }>(
+      `select id, "publicKey", alg from better_auth.jwks where "expiresAt" is null or "expiresAt" > clock_timestamp()`,
+    ),
   );
   const jwks: JSONWebKeySet = {
     keys: rows.map((row) => ({
@@ -147,7 +152,9 @@ async function userFromBearer(token: string): Promise<AuthenticatedUser> {
 }
 
 async function userFromCookie(headers: Headers): Promise<AuthenticatedUser> {
-  const current = await auth.api.getSession({ headers });
+  const current = await withTransientDbRetry(() =>
+    auth.api.getSession({ headers }),
+  );
   if (!current) signInRequired();
   const session = await loadSession(current.session.id);
   if (!session || session.user_id !== current.user.id) signInRequired();
@@ -164,6 +171,10 @@ async function userFromCookie(headers: Headers): Promise<AuthenticatedUser> {
 
 const resolved = new WeakMap<Request, Promise<AuthenticatedUser>>();
 
+const resolveServerUser = cache(async (): Promise<AuthenticatedUser> => {
+  return userFromCookie(await requestHeaders());
+});
+
 async function resolveUser(request?: Request): Promise<AuthenticatedUser> {
   if (request) {
     const existing = resolved.get(request);
@@ -176,7 +187,7 @@ async function resolveUser(request?: Request): Promise<AuthenticatedUser> {
     pending.catch(() => resolved.delete(request));
     return pending;
   }
-  return userFromCookie(await requestHeaders());
+  return resolveServerUser();
 }
 
 export async function requireAuthenticatedUser(
