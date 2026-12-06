@@ -28,6 +28,7 @@ public class OverlayWindowLayoutCalculatorTests
             Assert.That(layout.Position, Is.EqualTo(new PixelPoint(100, 200)));
             Assert.That(layout.Width, Is.EqualTo(2048).Within(0.001));
             Assert.That(layout.Height, Is.EqualTo(1152).Within(0.001));
+            Assert.That(layout.UseFullScreenState, Is.False);
         });
     }
 
@@ -54,6 +55,7 @@ public class OverlayWindowLayoutCalculatorTests
             Assert.That(layout.Position, Is.EqualTo(new PixelPoint(3840, 0)));
             Assert.That(layout.Width, Is.EqualTo(1920).Within(0.001));
             Assert.That(layout.Height, Is.EqualTo(1080).Within(0.001));
+            Assert.That(layout.UseFullScreenState, Is.True);
         });
     }
 
@@ -80,6 +82,7 @@ public class OverlayWindowLayoutCalculatorTests
             Assert.That(layout.Position, Is.EqualTo(new PixelPoint(-1920, 0)));
             Assert.That(layout.Width, Is.EqualTo(1920).Within(0.001));
             Assert.That(layout.Height, Is.EqualTo(1080).Within(0.001));
+            Assert.That(layout.UseFullScreenState, Is.False);
         });
     }
 
@@ -104,6 +107,7 @@ public class OverlayWindowLayoutCalculatorTests
             Assert.That(layout.Position, Is.EqualTo(new PixelPoint(-1728, 0)));
             Assert.That(layout.Width, Is.EqualTo(1728).Within(0.001));
             Assert.That(layout.Height, Is.EqualTo(1117).Within(0.001));
+            Assert.That(layout.UseFullScreenState, Is.False);
         });
     }
 }
