@@ -54,6 +54,8 @@ public sealed class RegionCaptureControl : UserControl
     private readonly bool _enableKeyboardNudge;
     private readonly RegionCaptureMode _mode;
     private PixelRect _physicalViewportBounds;
+    private PixelRect _peerSelectionRect;
+    private bool _clearingForPeerSelection;
     private bool _enableMagnifier;
     private readonly bool _useSquareMagnifier;
     private readonly bool _showInfo;
@@ -305,6 +307,28 @@ public sealed class RegionCaptureControl : UserControl
 
     public bool TryConfirmCurrentSelection() => _stateMachine.TryConfirm();
 
+    public void ShowPeerSelection(PixelRect rect)
+    {
+        if (!rect.IsEmpty)
+        {
+            _clearingForPeerSelection = true;
+            try
+            {
+                _stateMachine.ClearSelection();
+            }
+            finally
+            {
+                _clearingForPeerSelection = false;
+            }
+        }
+
+        if (rect == _peerSelectionRect)
+            return;
+
+        _peerSelectionRect = rect;
+        InvalidateVisual();
+    }
+
     private double GetPhysicalHandleSize()
     {
         double logical = _useLightResizeNodes ? 6.0 : 8.0;
@@ -320,7 +344,13 @@ public sealed class RegionCaptureControl : UserControl
         }
         RegionSelected?.Invoke(result);
     }
-    private void OnSelectionChanged(PixelRect rect) => SelectionChanged?.Invoke(rect);
+    private void OnSelectionChanged(PixelRect rect)
+    {
+        if (!_clearingForPeerSelection)
+        {
+            SelectionChanged?.Invoke(rect);
+        }
+    }
     private void OnSelectionCancelled() => Cancelled?.Invoke();
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -637,6 +667,7 @@ public sealed class RegionCaptureControl : UserControl
         }
 
         Rect? clearRect = null;
+        bool showPeerSelection = _state == CaptureState.Hovering && !_peerSelectionRect.IsEmpty;
 
         // Determine the clear rect (selection or window snap area)
         if (_state == CaptureState.Dragging || _state == CaptureState.Selected)
@@ -646,6 +677,10 @@ public sealed class RegionCaptureControl : UserControl
                 clearRect = PhysicalRectToLocal(_selectionRect);
             }
         }
+        else if (showPeerSelection)
+        {
+            clearRect = PhysicalRectToLocal(_peerSelectionRect);
+        }
         else if (_state == CaptureState.Hovering && _hoveredWindow is not null)
         {
             clearRect = PhysicalRectToLocal(_hoveredWindow.SnapBounds);
@@ -653,7 +688,7 @@ public sealed class RegionCaptureControl : UserControl
 
         // Hover outlines remain visible even when their interior stays dimmed.
         bool hasHighlight = clearRect is { Width: > 0, Height: > 0 };
-        bool undimHighlight = hasHighlight && (!_dimAllExceptSelection || _state != CaptureState.Hovering);
+        bool undimHighlight = hasHighlight && (!_dimAllExceptSelection || _state != CaptureState.Hovering || showPeerSelection);
         if (undimHighlight && clearRect is { } cutout)
         {
             DrawDimmedOutside(context, bounds, cutout);
@@ -692,6 +727,11 @@ public sealed class RegionCaptureControl : UserControl
                     // Standard dimensions text for other modes
                     DrawDimensionsText(context, rect);
                 }
+            }
+            else if (showPeerSelection)
+            {
+                context.DrawRectangle(null, SelectionShadowPen, rect);
+                context.DrawRectangle(null, SelectionPen, rect);
             }
             else if (_hoveredWindow is not null)
             {

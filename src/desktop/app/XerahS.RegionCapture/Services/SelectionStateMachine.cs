@@ -293,6 +293,15 @@ public sealed class SelectionStateMachine
         ConfirmSelection();
     }
 
+    public void ClearSelection()
+    {
+        if (_currentState != CaptureState.Selected)
+            return;
+
+        TransitionTo(CaptureState.Hovering);
+        SetSelectionRect(PixelRect.Empty);
+    }
+
     /// <summary>
     /// Cancels the current operation.
     /// </summary>

@@ -277,6 +277,8 @@ public partial class OverlayWindow : Window
     /// </summary>
     internal void ClearOwner() => Owner = null;
 
+    internal RegionCaptureControl CaptureControl => _captureControl;
+
     private void ApplyTargetWindowLayout(string source)
     {
         if (!_hasTargetWindowLayout)
