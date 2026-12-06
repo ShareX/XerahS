@@ -33,6 +33,12 @@ See `developers/guidelines/CODING_STANDARDS.md` for exact header formats.
 - Linux/macOS: Uses bash script (`pre-commit.bash`) via launcher (`pre-commit`)
 - Windows: Uses PowerShell script (`pre-commit.ps1`) via launcher (`pre-commit`)
 
+### commit-msg
+
+Rejects a commit subject that starts with `[v` but is not `[vX.Y.Z] message` (an optional `[Tag]` may follow the version), or whose version does not match `<Version>` in `Directory.Build.props`. Subjects that do not start with `[v` are not checked, because shared-library commits omit the app version; merge, revert, fixup and squash commits are skipped.
+
+**Implementation:** `scripts/check-commit-message.py`, run by the `.githooks/commit-msg` launcher. Tests: `build/ci/test_check_commit_message.py`.
+
 ### pre-push
 
 Ensures `ShareX.ImageEditor` is attached to a branch and auto-pushes branch commits before pushing the superproject.

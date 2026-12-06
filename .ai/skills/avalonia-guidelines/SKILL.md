@@ -48,9 +48,7 @@ A `ScrollViewer` only scrolls when its parent passes a bounded height during mea
 
 ## Repository conventions
 
-- Compiled bindings everywhere: set `x:DataType` (and `x:CompileBindings="True"` where not global). Use `{Binding #Element.Path}`, never `{ReflectionBinding #...}`. Avoid runtime reflection for AOT/trimming.
-- MVVM uses CommunityToolkit.Mvvm (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`, `partial` view models). Do not add ReactiveUI or `Avalonia.ReactiveUI`.
-- Diagnostics use `AvaloniaUI.DiagnosticsSupport` + `AvaloniaUI.DeveloperTools`, not `Avalonia.Diagnostics`.
+- MVVM uses CommunityToolkit.Mvvm (`ObservableObject`, `[ObservableProperty]`, `[RelayCommand]`, `partial` view models).
 - Use `StyledProperty` for styleable custom properties and `DirectProperty` for non-styleable or hot-path ones.
 - Use pseudo-class selectors or container queries instead of WPF triggers or `VisualStateManager`.
 - Use `NavigationPage` / `TabbedPage` / `DrawerPage` rather than manual `ContentControl.Content` page swapping.

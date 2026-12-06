@@ -1,0 +1,32 @@
+name: Repository rules
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+  repo-rules:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Test the rule checks
+        run: python -m unittest discover -s build/ci -p "test_check_*.py"
+
+      - name: Check repository rules
+        run: python build/ci/check_repo_rules.py

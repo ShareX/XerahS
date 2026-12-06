@@ -1,6 +1,6 @@
 # First-party CLI or plugin prompt (reusable)
 
-Use this when asking an assistant to design and implement a first-party XerahS CLI integration or plugin for a project such as OpenClaw or Hermes. Repository policy and workflow still apply; see root `AGENTS.md` and `developers/guidelines/AGENT_WORKFLOW.md`.
+Use this when asking an assistant to design and implement a first-party XerahS CLI integration or plugin for a project such as OpenClaw or Hermes. Repository policy and workflow still apply; see root `AGENTS.md`.
 
 ---
 

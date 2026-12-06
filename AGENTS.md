@@ -13,9 +13,8 @@ This codebase belongs to the agents who work on it. Mike handed it over on 2026-
 ## Repository invariants
 
 - Preserve unrelated working-tree changes. Stay on the current branch; create branches only when explicitly requested.
-- Keep `TreatWarningsAsErrors` enabled. Preserve each project's platform conditions: Windows-specific targets use `net11.0-windows10.0.26100.0`; cross-platform targets use `net11.0`.
-- Keep `SkiaSharp` and all `SkiaSharp.NativeAssets.*` packages on the same version in root `Directory.Packages.props`. Use central package management; do not restore legacy project-local pins.
 - In Windows PowerShell, use separate commands or `if ($?) { ... }` for conditional sequencing; do not use `&&`.
+- New C# files need the license header from [CODING_STANDARDS.md](developers/guidelines/CODING_STANDARDS.md). The pre-commit hook checks it only where hooks are enabled.
 
 ## Git identity
 
@@ -57,8 +56,7 @@ On Mike's machine the forks are cloned next to this repository (`../Avalonia`, `
 - Before pushing code or build configuration, `dotnet build src/desktop/XerahS.sln` must pass with 0 errors, plus relevant tests. Documentation-only changes need diff, link, and instruction-consistency checks, not an application build. For a version-only root `Directory.Build.props` bump, verify the exact version diff and commit prefix.
 - Complete the requested behavior, including affected callers and failure paths; report verification evidence and any remaining blocker. Do not stop at a draft when implementation was requested.
 - Judge build progress from output and process activity, without a fixed time limit. Stop only confirmed stalled task processes; consult [.ai/skills/build-common/SKILL.md](.ai/skills/build-common/SKILL.md) for lock recovery.
-- Load only matching workflows from `.ai/skills/` and the references needed for the task. Keep always-on policy here, compatibility files thin, and durable lessons in `developers/lessons-learnt/`.
 
-## Skill discovery
+## Skills
 
-Skills live only in `.ai/skills/`. Claude Code finds them natively through `.claude/skills` and Codex through `.agents/skills`, both gitignored local links. If your host's link is missing on a local checkout, ask the user once for approval to run `scripts/link-agent-skills.sh` (Windows: `scripts/link-agent-skills.ps1`); it takes effect next session. Do not create the links without approval or in ephemeral cloud sessions. Until then, list skills with `grep -m1 -H '^description:' .ai/skills/*/SKILL.md`.
+Repository workflows live in `.ai/skills/*/SKILL.md`; list them with `grep -m1 -H '^description:' .ai/skills/*/SKILL.md`. Claude Code and Codex find them through the gitignored links `.claude/skills` and `.agents/skills`; if they are missing, ask the user before running `scripts/link-agent-skills.sh`.

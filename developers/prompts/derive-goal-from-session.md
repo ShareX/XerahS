@@ -1,6 +1,6 @@
 # Derive /goal from session and repo prompt (reusable)
 
-Use this when an assistant session already contains the discussion, constraints, and intent for a XerahS task, and you want Codex to turn that context into a self-contained `/goal` prompt. Repository policy and workflow still apply; see root `AGENTS.md` and `developers/guidelines/AGENT_WORKFLOW.md`.
+Use this when an assistant session already contains the discussion, constraints, and intent for a XerahS task, and you want Codex to turn that context into a self-contained `/goal` prompt. Repository policy and workflow still apply; see root `AGENTS.md`.
 
 ---
 

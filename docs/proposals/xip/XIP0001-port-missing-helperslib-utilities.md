@@ -79,7 +79,7 @@ Port remaining non-UI helpers from `ShareX.HelpersLib` to `XerahS.Common` to ach
 1. **Build**: `dotnet build` passes with 0 errors
 2. **No WinForms**: No `System.Windows.Forms` references in ported code
 3. **Tests**: Ensure basic unit tests for `NameParser` (if time permits)
-4. **Report**: Submit work report per `MULTI_AGENT_COORDINATION.md`
+4. **Report**: Submit a work report
 
 ---
 
@@ -109,7 +109,6 @@ Port remaining non-UI helpers from `ShareX.HelpersLib` to `XerahS.Common` to ach
 
 ## Related Documents
 - [AGENTS.md](../../../AGENTS.md) - Code style rules
-- [MULTI_AGENT_COORDINATION.md](../../architecture/MULTI_AGENT_COORDINATION.md) - Agent protocol
 - [ShareX.HelpersLib](../../../ShareX/ShareX.HelpersLib/) - Source reference
 
 ---
@@ -252,7 +251,7 @@ Port remaining non-UI helpers from `ShareX.HelpersLib` to `XerahS.Common` to ach
 1. **Build**: `dotnet build` passes with 0 errors
 2. **No WinForms**: No `System.Windows.Forms` references in ported code
 3. **Tests**: Ensure basic unit tests for `NameParser` (if time permits)
-4. **Report**: Submit work report per `MULTI_AGENT_COORDINATION.md`
+4. **Report**: Submit a work report
 
 ---
 
@@ -282,7 +281,6 @@ Port remaining non-UI helpers from `ShareX.HelpersLib` to `XerahS.Common` to ach
 
 ## Related Documents
 - [AGENTS.md](../../../AGENTS.md) - Code style rules
-- [MULTI_AGENT_COORDINATION.md](../../architecture/MULTI_AGENT_COORDINATION.md) - Agent protocol
 - [ShareX.HelpersLib](../../../ShareX/ShareX.HelpersLib/) - Source reference
 
 ---
@@ -419,7 +417,7 @@ Port remaining non-UI helpers from `ShareX.HelpersLib` to `XerahS.Common` to ach
 1. **Build**: `dotnet build` passes with 0 errors
 2. **No WinForms**: No `System.Windows.Forms` references in ported code
 3. **Tests**: Ensure basic unit tests for `NameParser` (if time permits)
-4. **Report**: Submit work report per `MULTI_AGENT_COORDINATION.md`
+4. **Report**: Submit a work report
 
 ---
 
@@ -449,7 +447,6 @@ Port remaining non-UI helpers from `ShareX.HelpersLib` to `XerahS.Common` to ach
 
 ## Related Documents
 - [AGENTS.md](../../../AGENTS.md) - Code style rules
-- [MULTI_AGENT_COORDINATION.md](../../architecture/MULTI_AGENT_COORDINATION.md) - Agent protocol
 - [ShareX.HelpersLib](../../../ShareX/ShareX.HelpersLib/) - Source reference
 
 ---

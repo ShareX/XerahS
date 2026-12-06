@@ -1,2 +1,4 @@
+# Serial build. Keep the Roslyn compiler server on: -p:UseSharedCompilation=false roughly doubles build time
+# (only the Windows file-lock workaround in build-windows-exe needs it).
 -m:1
 -nr:false
