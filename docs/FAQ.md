@@ -14,12 +14,12 @@ XerahS is a cross-platform rewrite reimagined for modern workflows and AI-assist
 
 | Feature | XerahS | ShareX |
 | :--- | :--- | :--- |
-| **Operating System** | **Windows, Linux, macOS** | Windows Only |
+| **Operating System** | **Windows, Linux, macOS** | Windows only (v22 and earlier), **Windows, Linux, macOS** (v23 onwards, upcoming) |
 | **Development** | **Agentic Coding** (AI-First) | Traditional manual coding (ShareX 21 or earlier) |
-| **Architecture** | **Plugin-based** (Destinations) | Monolithic |
-| **UI Framework** | **Avalonia UI** (Modern XAML) | **Windows Forms** (Legacy) |
-| **Core Framework** | **.NET 10** | .NET 9.0 |
-| **Rendering** | GPU Accelerated (SkiaSharp) | CPU Based (GDI+) |
+| **Architecture** | **Plugin-based** (Destinations) | Monolithic (v22 and earlier), platform-abstracted core (v23 onwards, upcoming) |
+| **UI Framework** | **Avalonia UI** (Modern XAML) | **Windows Forms** (v21 and earlier), **Avalonia UI** (v22), **GPUI** (v23 onwards, upcoming) |
+| **Core Framework** | **.NET 11** | **.NET 9** (v21 and earlier), **.NET 10, then .NET 11** (v22), **Rust** (v23 onwards, upcoming) |
+| **Rendering** | GPU Accelerated (SkiaSharp) | CPU Based (GDI+, v21 and earlier), GPU Accelerated (SkiaSharp, v22), GPU Accelerated (GPUI, v23 onwards, upcoming) |
 | **Workflows** | Zero-Inheritance (Isolated) | Inheritance-based (Profiles) |
 | **Philosophy** | Modern, Experimental, Community-Driven | Feature-Rich, Battle-Tested, Stable |
 
@@ -55,11 +55,11 @@ macOS requires Accessibility permission for global key monitoring. Open `System 
 
 ### Why use SkiaSharp instead of `System.Drawing` or Avalonia's native `Bitmap`?
 
-ShareX (WinForms) and XerahS represent two different eras of .NET development. The decision to use **SkiaSharp** is driven by cross-platform compatibility, performance, and maintainability.
+ShareX up to v21 (WinForms) and XerahS represent two different eras of .NET development. The decision to use **SkiaSharp** is driven by cross-platform compatibility, performance, and maintainability.
 
-#### 1. The "Old Way" (Legacy ShareX)
+#### 1. The "Old Way" (ShareX v21 and earlier)
 
-Original ShareX relies on `System.Drawing` (GDI+) and extensive custom C# algorithms for image processing.
+ShareX v21 and earlier relies on `System.Drawing` (GDI+) and extensive custom C# algorithms for image processing.
 To achieve performance, it often bypasses GDI+ limitations by using **Unsafe Code**:
 
 *   **Raw Pointer Arithmetic:** It uses `LockBits` and `unsafe` blocks to maniuplate pixels directly in memory.
@@ -69,7 +69,7 @@ To achieve performance, it often bypasses GDI+ limitations by using **Unsafe Cod
 
 #### 2. The "New Way" (XerahS)
 
-XerahS is a cross-platform application (Windows, Linux, macOS) running on .NET 8+.
+XerahS is a cross-platform application (Windows, Linux, macOS) running on .NET 11.
 We use **SkiaSharp**, which is a .NET binding for Google's Skia graphics engine (the same engine used by Chrome, Android, and Flutter).
 
 *   **Hardware Acceleration:** Skia automatically utilizes SIMD (AVX2/Neon) and GPU acceleration where possible.
