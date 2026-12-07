@@ -8,20 +8,22 @@ Audio sample provided by [@CubityFirst](https://github.com/CubityFirst).
 
 ---
 
-### How is XerahS different from ShareX?
+### How is XerahS different from ShareX Classic?
 
-XerahS is a cross-platform rewrite reimagined for modern workflows and AI-assisted development.
+XerahS is a cross-platform rewrite reimagined for modern workflows and AI-assisted development. [ShareX Classic](https://github.com/ShareX/ShareX-Classic) is the original Windows application, still maintained on the 21.x line.
 
-| Feature | XerahS | ShareX |
+| Feature | XerahS | ShareX Classic |
 | :--- | :--- | :--- |
-| **Operating System** | **Windows, Linux, macOS** | Windows only (v22 and earlier), **Windows, Linux, macOS** (v23 onwards, upcoming) |
-| **Development** | **Agentic Coding** (AI-First) | Traditional manual coding (ShareX 21 or earlier) |
-| **Architecture** | **Plugin-based** (Destinations) | Monolithic (v22 and earlier), platform-abstracted core (v23 onwards, upcoming) |
-| **UI Framework** | **Avalonia UI** (Modern XAML) | **Windows Forms** (v21 and earlier), **Avalonia UI** (v22), **GPUI** (v23 onwards, upcoming) |
-| **Core Framework** | **.NET 11** | **.NET 9** (v21 and earlier), **.NET 10, then .NET 11** (v22), **Rust** (v23 onwards, upcoming) |
-| **Rendering** | GPU Accelerated (SkiaSharp) | CPU Based (GDI+, v21 and earlier), GPU Accelerated (SkiaSharp, v22), GPU Accelerated (GPUI, v23 onwards, upcoming) |
+| **Operating System** | **Windows, Linux, macOS** | Windows only |
+| **Development** | **Agentic Coding** (AI-First) | Traditional manual coding |
+| **Architecture** | **Plugin-based** (Destinations) | Monolithic |
+| **UI Framework** | **Avalonia UI** (Modern XAML) | **Windows Forms** |
+| **Core Framework** | **.NET 11** | .NET 11 (Windows) |
+| **Rendering** | GPU Accelerated (SkiaSharp) | CPU Based (GDI+) |
 | **Workflows** | Zero-Inheritance (Isolated) | Inheritance-based (Profiles) |
 | **Philosophy** | Modern, Experimental, Community-Driven | Feature-Rich, Battle-Tested, Stable |
+
+XerahS came first. It started in December 2025 as an Avalonia UI app with SkiaSharp rendering and a platform abstraction layer, and ShareX adopted the same approach from v22, released in October 2026. ShareX is still Windows only in v22; v23 brings Linux and macOS and moves the interface to GPUI (not released yet). ShareX Classic stays on the 21.x line for anyone who wants the original Windows application.
 
 ---
 
@@ -55,11 +57,11 @@ macOS requires Accessibility permission for global key monitoring. Open `System 
 
 ### Why use SkiaSharp instead of `System.Drawing` or Avalonia's native `Bitmap`?
 
-ShareX up to v21 (WinForms) and XerahS represent two different eras of .NET development. The decision to use **SkiaSharp** is driven by cross-platform compatibility, performance, and maintainability.
+ShareX Classic (WinForms) and XerahS represent two different eras of .NET development. The decision to use **SkiaSharp** is driven by cross-platform compatibility, performance, and maintainability.
 
-#### 1. The "Old Way" (ShareX v21 and earlier)
+#### 1. The "Old Way" (ShareX Classic)
 
-ShareX v21 and earlier relies on `System.Drawing` (GDI+) and extensive custom C# algorithms for image processing.
+ShareX Classic relies on `System.Drawing` (GDI+) and extensive custom C# algorithms for image processing.
 To achieve performance, it often bypasses GDI+ limitations by using **Unsafe Code**:
 
 *   **Raw Pointer Arithmetic:** It uses `LockBits` and `unsafe` blocks to maniuplate pixels directly in memory.
