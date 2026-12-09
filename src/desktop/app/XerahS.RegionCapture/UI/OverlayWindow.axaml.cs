@@ -187,6 +187,10 @@ public partial class OverlayWindow : Window
         _targetHeight = windowLayout.Height;
         _hasTargetWindowLayout = true;
         ApplyTargetWindowLayout("constructor");
+        if (windowLayout.UseFullScreenState)
+        {
+            WindowState = WindowState.FullScreen;
+        }
         ClearOwner();
 
         DebugHelper.WriteLine($"[OverlayWindow] {monitor.DeviceName}: isWindows={isWindows} isAvaloniaWayland={isAvaloniaWayland} Position=({(int)windowLayout.Position.X},{(int)windowLayout.Position.Y}) Width={windowLayout.Width:F1} Height={windowLayout.Height:F1} PhysicalBounds=({monitor.PhysicalBounds.X:F1},{monitor.PhysicalBounds.Y:F1},{monitor.PhysicalBounds.Width:F1},{monitor.PhysicalBounds.Height:F1}) OverlayBounds=({monitor.OverlayBounds.X:F1},{monitor.OverlayBounds.Y:F1},{monitor.OverlayBounds.Width:F1},{monitor.OverlayBounds.Height:F1})");
