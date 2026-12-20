@@ -75,7 +75,17 @@ public sealed class CustomUploaderExecutor : GenericUploader, IUploadHandler
         return Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            UploadResult result = Upload(request.Content, request.FileName);
+            UploadResult result;
+            if (request.Category == UploaderCategory.Text && _uploader.DestinationType.HasFlag(CustomUploaderDestinationType.TextUploader))
+            {
+                using StreamReader reader = new StreamReader(request.Content, System.Text.Encoding.UTF8, leaveOpen: true);
+                result = UploadText(reader.ReadToEnd(), request.FileName);
+            }
+            else
+            {
+                result = Upload(request.Content, request.FileName);
+            }
+
             return UploadOutcomeMapper.FromUploadResult(result);
         }, cancellationToken);
     }
@@ -201,16 +211,29 @@ public sealed class CustomUploaderExecutor : GenericUploader, IUploadHandler
                     break;
 
                 case CustomUploaderBody.MultipartFormData:
-                    result = SendRequestFile(
-                        _uploader.GetRequestURL(input),
-                        new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)),
-                        fileName,
-                        _uploader.GetFileFormName(),
-                        _uploader.GetArguments(input),
-                        _uploader.GetHeaders(input),
-                        null,
-                        _uploader.RequestMethod
-                    );
+                    if (string.IsNullOrEmpty(_uploader.FileFormName))
+                    {
+                        result.Response = SendRequestMultiPart(
+                            _uploader.GetRequestURL(input),
+                            _uploader.GetArguments(input),
+                            _uploader.GetHeaders(input),
+                            null,
+                            _uploader.RequestMethod
+                        );
+                    }
+                    else
+                    {
+                        result = SendRequestFile(
+                            _uploader.GetRequestURL(input),
+                            new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)),
+                            fileName,
+                            _uploader.GetFileFormName(),
+                            _uploader.GetArguments(input),
+                            _uploader.GetHeaders(input),
+                            null,
+                            _uploader.RequestMethod
+                        );
+                    }
                     break;
 
                 case CustomUploaderBody.FormURLEncoded:
@@ -240,7 +263,7 @@ public sealed class CustomUploaderExecutor : GenericUploader, IUploadHandler
                         _uploader.RequestMethod,
                         _uploader.GetRequestURL(input),
                         new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)),
-                        RequestHelpers.ContentTypeOctetStream,
+                        MimeTypes.GetMimeTypeFromFileName(fileName),
                         null,
                         _uploader.GetHeaders(input)
                     );
