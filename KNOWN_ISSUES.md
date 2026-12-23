@@ -3,7 +3,7 @@
 ## Windows
 
 ### Region Capture
-- **DPI Scaling Issue on Region Capture Background:** The `WM_DPICHANGED` fix (`Win32Properties.SetIgnoreDpiChangeResize(this, true)` via `ShareX/Avalonia` `12.1.7-sharex.1`) is implemented and compiled so `OverlayWindow` ignores Avalonia's automatic `WM_DPICHANGED` resize/reposition when crossing DPI boundaries on >100% / mixed-DPI setups. Live Windows >100% / mixed-DPI runtime verification is still pending.
+- **DPI scaling on mixed-DPI monitors:** `OverlayWindow` lets Avalonia handle `WM_DPICHANGED`, then applies its target size again after it opens. Do not set `Win32Properties.IgnoreDpiChangeResize` on it: that option also skips the scale update, so an overlay created on one monitor keeps the wrong scale on another. Live checks on Windows mixed-DPI setups are still pending.
 
 ## Linux
 

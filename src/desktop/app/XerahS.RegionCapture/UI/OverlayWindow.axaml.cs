@@ -158,11 +158,6 @@ public partial class OverlayWindow : Window
         bool isLinux = OperatingSystem.IsLinux();
         bool isAvaloniaWayland = MonitorEnumerationService.IsAvaloniaWaylandBackend();
 
-        if (isWindows)
-        {
-            Win32Properties.SetIgnoreDpiChangeResize(this, true);
-        }
-
         if (isLinux && WaylandProperties.IsWaylandBackend(this) && WaylandProperties.IsLayerShellSupported(this))
         {
             WaylandProperties.SetLayer(this, WaylandLayer.Overlay);
