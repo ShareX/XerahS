@@ -34,7 +34,7 @@ namespace XerahS.Common
         public static readonly string ProductName = AppName;
         
         public static readonly string Version = GetVersion();
-        public static bool Dev { get; } = true;
+        public static bool Dev { get; } = false;
         public static readonly string ProductNameWithVersion = ProductName + " " + Version + (Dev ? " Preview" : "");
 
         private static string GetProductName()
