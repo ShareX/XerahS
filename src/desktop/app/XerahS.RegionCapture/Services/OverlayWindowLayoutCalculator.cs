@@ -26,7 +26,7 @@ using XerahS.RegionCapture.Models;
 
 namespace XerahS.RegionCapture.Services;
 
-internal readonly record struct OverlayWindowLayout(PixelPoint Position, double Width, double Height);
+internal readonly record struct OverlayWindowLayout(PixelPoint Position, double Width, double Height, bool UseFullScreenState = false);
 
 internal static class OverlayWindowLayoutCalculator
 {
@@ -60,6 +60,7 @@ internal static class OverlayWindowLayoutCalculator
         return new OverlayWindowLayout(
             Position: position,
             Width: monitor.OverlayBounds.Width,
-            Height: monitor.OverlayBounds.Height);
+            Height: monitor.OverlayBounds.Height,
+            UseFullScreenState: usePhysicalPosition);
     }
 }
