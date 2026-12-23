@@ -301,7 +301,7 @@ internal class RecordingVerifier
             }
 
             // Create recording options
-            var settings = workflow.TaskSettings?.CaptureSettings?.ScreenRecordingSettings.Copy() ?? new ScreenRecordingSettings();
+            var settings = workflow.TaskSettings?.CaptureSettings?.ScreenRecordingSettings?.Clone() ?? new ScreenRecordingSettings();
             settings.ForceFFmpeg = !Native;
             if (Native) settings.Codec = VideoCodec.H264;
             settings.FPS = workflow.TaskSettings?.CaptureSettings?.ScreenRecordFPS ?? settings.FPS;

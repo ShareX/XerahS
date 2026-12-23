@@ -25,7 +25,6 @@
 
 using Avalonia;
 using Microsoft.Extensions.DependencyInjection;
-using Newtonsoft.Json;
 using System.Security.Cryptography;
 using System.Text;
 using XerahS.Common;
@@ -1337,24 +1336,12 @@ namespace XerahS.App
             var uploadWorkflow = SettingsManager.GetFirstWorkflow(WorkflowType.FileUpload);
             if (uploadWorkflow?.TaskSettings != null)
             {
-                TaskSettings cloned = CloneTaskSettings(uploadWorkflow.TaskSettings);
+                TaskSettings cloned = WatchFolderManager.CloneTaskSettings(uploadWorkflow.TaskSettings);
                 cloned.WorkflowId = uploadWorkflow.Id;
                 return cloned;
             }
 
-            return CloneTaskSettings(SettingsManager.DefaultTaskSettings ?? new TaskSettings());
-        }
-
-        private static TaskSettings CloneTaskSettings(TaskSettings source)
-        {
-            JsonSerializerSettings settings = new()
-            {
-                TypeNameHandling = TypeNameHandling.Auto,
-                ObjectCreationHandling = ObjectCreationHandling.Replace
-            };
-
-            string json = JsonConvert.SerializeObject(source, settings);
-            return JsonConvert.DeserializeObject<TaskSettings>(json, settings) ?? new TaskSettings();
+            return WatchFolderManager.CloneTaskSettings(SettingsManager.DefaultTaskSettings ?? new TaskSettings());
         }
     }
 }

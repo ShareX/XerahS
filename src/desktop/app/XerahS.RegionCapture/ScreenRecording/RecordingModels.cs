@@ -149,6 +149,11 @@ public class ScreenRecordingSettings
     /// Backend technology for screen recording
     /// </summary>
     public RecordingBackend RecordingBackend { get; set; } = RecordingBackend.Default;
+
+    /// <summary>
+    /// Returns an independent copy. Every setting is a value or a string, so a shallow copy is enough.
+    /// </summary>
+    public ScreenRecordingSettings Clone() => (ScreenRecordingSettings)MemberwiseClone();
 }
 
 /// <summary>

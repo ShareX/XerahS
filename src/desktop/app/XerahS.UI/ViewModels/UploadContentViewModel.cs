@@ -27,7 +27,6 @@ using System.Collections.ObjectModel;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Newtonsoft.Json;
 using SkiaSharp;
 using XerahS.Bootstrap;
 using XerahS.Common;
@@ -764,12 +763,12 @@ public partial class UploadContentViewModel : ViewModelBase, IDisposable
         TaskSettings settings;
         if (workflow?.TaskSettings != null)
         {
-            settings = CloneTaskSettings(workflow.TaskSettings);
+            settings = WatchFolderManager.CloneTaskSettings(workflow.TaskSettings);
             settings.WorkflowId = workflow.Id;
         }
         else
         {
-            settings = CloneTaskSettings(SettingsManager.DefaultTaskSettings ?? new TaskSettings());
+            settings = WatchFolderManager.CloneTaskSettings(SettingsManager.DefaultTaskSettings ?? new TaskSettings());
         }
 
         if (settings.Job == WorkflowType.None)
@@ -798,18 +797,6 @@ public partial class UploadContentViewModel : ViewModelBase, IDisposable
             DebugHelper.WriteException(ex, "UploadContent: Failed to resolve Send-to upload name preview.");
             return Path.GetFileName(filePath);
         }
-    }
-
-    private static TaskSettings CloneTaskSettings(TaskSettings source)
-    {
-        var serializerSettings = new JsonSerializerSettings
-        {
-            TypeNameHandling = TypeNameHandling.Auto,
-            ObjectCreationHandling = ObjectCreationHandling.Replace
-        };
-
-        string json = JsonConvert.SerializeObject(source, serializerSettings);
-        return JsonConvert.DeserializeObject<TaskSettings>(json, serializerSettings) ?? new TaskSettings();
     }
 
     [RelayCommand]

@@ -26,15 +26,12 @@
 using XerahS.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using XerahS.Common;
-using XerahS.Common.Converters;
 using XerahS.Bootstrap;
 using XerahS.Core;
 using XerahS.Indexer;
@@ -721,23 +718,6 @@ public partial class IndexFolderViewModel : ViewModelBase
         return $"{baseName}.{extension}";
     }
 
-    private static TaskSettings CloneTaskSettings(TaskSettings source)
-    {
-        var jsonSettings = new JsonSerializerSettings
-        {
-            TypeNameHandling = TypeNameHandling.Auto,
-            ObjectCreationHandling = ObjectCreationHandling.Replace,
-            Converters = new List<JsonConverter>
-            {
-                new StringEnumConverter(),
-                new SkColorJsonConverter()
-            }
-        };
-
-        string json = JsonConvert.SerializeObject(source, jsonSettings);
-        return JsonConvert.DeserializeObject<TaskSettings>(json, jsonSettings) ?? new TaskSettings();
-    }
-
     private static void SaveWorkflowSettingsIfAvailable()
     {
         if (SettingsManager.GetFirstWorkflow(WorkflowType.IndexFolder) != null)
@@ -753,11 +733,11 @@ public partial class IndexFolderViewModel : ViewModelBase
         var uploadWorkflow = SettingsManager.GetFirstWorkflow(WorkflowType.FileUpload);
         if (uploadWorkflow?.TaskSettings != null)
         {
-            var settings = CloneTaskSettings(uploadWorkflow.TaskSettings);
+            var settings = WatchFolderManager.CloneTaskSettings(uploadWorkflow.TaskSettings);
             settings.WorkflowId = uploadWorkflow.Id;
             return settings;
         }
 
-        return CloneTaskSettings(_taskSettings);
+        return WatchFolderManager.CloneTaskSettings(_taskSettings);
     }
 }

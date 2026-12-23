@@ -25,10 +25,10 @@
 
 using System.CommandLine;
 using System.Text;
-using Newtonsoft.Json;
 using XerahS.Common;
 using XerahS.Common.Utilities;
 using XerahS.Core;
+using XerahS.Core.Managers;
 using XerahS.Core.Tasks;
 using XerahS.Core.Tasks.Processors;
 using XerahS.OmaXerahs.Models;
@@ -521,7 +521,7 @@ internal static class UploadCommand
 
     internal static TaskSettings CreateUploadTaskSettings(TaskSettings source, UploaderInstance instance)
     {
-        var settings = CloneTaskSettings(source);
+        var settings = WatchFolderManager.CloneTaskSettings(source);
         settings.Job = WorkflowType.FileUpload;
         settings.AfterCaptureJob = AfterCaptureTasks.None;
         settings.AfterUploadJob = AfterUploadTasks.None;
@@ -533,17 +533,5 @@ internal static class UploadCommand
         settings.RoutedImageFileDestinationId = instance.Category == UploaderCategory.File ? instance.InstanceId : null;
         settings.GeneralSettings.ShowToastNotificationAfterTaskCompleted = false;
         return settings;
-    }
-
-    private static TaskSettings CloneTaskSettings(TaskSettings source)
-    {
-        var jsonSettings = new JsonSerializerSettings
-        {
-            TypeNameHandling = TypeNameHandling.Auto,
-            ObjectCreationHandling = ObjectCreationHandling.Replace
-        };
-
-        string json = JsonConvert.SerializeObject(source, jsonSettings);
-        return JsonConvert.DeserializeObject<TaskSettings>(json, jsonSettings) ?? new TaskSettings();
     }
 }

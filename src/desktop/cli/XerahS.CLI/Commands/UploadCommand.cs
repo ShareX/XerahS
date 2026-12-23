@@ -25,11 +25,11 @@
 
 using System.CommandLine;
 using System.Text.Json;
-using Newtonsoft.Json;
 using XerahS.Bootstrap;
 using XerahS.Common;
 using XerahS.Common.Utilities;
 using XerahS.Core;
+using XerahS.Core.Managers;
 using XerahS.Core.Tasks;
 using XerahS.Core.Tasks.Processors;
 using XerahS.CLI.Services;
@@ -263,7 +263,7 @@ public static class UploadCommand
             // Use the first FileUpload workflow's settings so user-configured options
             // like FileUploadUseNamePattern are respected. Fall back to default.
             var workflow = SettingsManager.GetFirstWorkflowOrDefault(WorkflowType.FileUpload);
-            var taskSettings = CloneTaskSettings(workflow.TaskSettings);
+            var taskSettings = WatchFolderManager.CloneTaskSettings(workflow.TaskSettings);
             taskSettings.Job = WorkflowType.FileUpload;
             taskSettings.AfterCaptureJob = AfterCaptureTasks.UploadImageToHost;
             taskSettings.AfterUploadJob = AfterUploadTasks.CopyURLToClipboard;
@@ -375,17 +375,5 @@ public static class UploadCommand
             this.size = size;
             this.type = type;
         }
-    }
-
-    private static TaskSettings CloneTaskSettings(TaskSettings source)
-    {
-        var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
-        {
-            TypeNameHandling = TypeNameHandling.Auto,
-            ObjectCreationHandling = ObjectCreationHandling.Replace
-        };
-
-        string json = JsonConvert.SerializeObject(source, jsonSettings);
-        return JsonConvert.DeserializeObject<TaskSettings>(json, jsonSettings) ?? new TaskSettings();
     }
 }

@@ -25,6 +25,8 @@
 
 using NUnit.Framework;
 using Newtonsoft.Json;
+using ShareX.ImageEditor.Core.ImageEffects.Drawings;
+using SkiaSharp;
 using XerahS.Core;
 using XerahS.Core.Managers;
 
@@ -83,6 +85,21 @@ public class WatchFolderSettingsTests
 
         Assert.That(clone.UploadSettings.UseCustomTimeZone, Is.True);
         Assert.That(clone.UploadSettings.CustomTimeZone.Id, Is.EqualTo(customTimeZone.Id));
+    }
+
+    [Test]
+    public void CloneTaskSettings_PreservesImageEffectColors()
+    {
+        var color = new SKColor(12, 34, 56, 78);
+        var source = new TaskSettings();
+        source.ImageSettings.ImageEffectsPreset.Effects.Clear();
+        source.ImageSettings.ImageEffectsPreset.Effects.Add(new DrawBackgroundEffect { Color = color });
+
+        TaskSettings clone = WatchFolderManager.CloneTaskSettings(source);
+
+        var effect = clone.ImageSettings.ImageEffectsPreset.Effects.Single() as DrawBackgroundEffect;
+        Assert.That(effect, Is.Not.Null);
+        Assert.That(effect!.Color, Is.EqualTo(color));
     }
 
     [Test]

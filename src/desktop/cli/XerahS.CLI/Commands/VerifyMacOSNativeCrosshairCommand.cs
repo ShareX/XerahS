@@ -28,6 +28,7 @@ using XerahS.Bootstrap;
 using XerahS.Common;
 using XerahS.Core;
 using XerahS.Core.Helpers;
+using XerahS.Core.Managers;
 using XerahS.Core.Tasks;
 using XerahS.Platform.Abstractions;
 
@@ -81,7 +82,7 @@ public static class VerifyMacOSNativeCrosshairCommand
 
     internal static TaskSettings CreateVerificationTaskSettings(TaskSettings? sourceSettings, string outputPath, bool upload)
     {
-        var settings = sourceSettings?.Copy() as TaskSettings ?? new TaskSettings();
+        var settings = sourceSettings is null ? new TaskSettings() : WatchFolderManager.CloneTaskSettings(sourceSettings);
 
         settings.Job = WorkflowType.RectangleRegion;
         settings.CaptureSettings ??= new TaskSettingsCapture();

@@ -30,6 +30,7 @@ using System.ComponentModel;
 using XerahS.Common;
 using XerahS.Core;
 using XerahS.Core.Hotkeys;
+using XerahS.Core.Managers;
 using XerahS.Platform.Abstractions;
 using XerahS.Services.Abstractions;
 using XerahS.UI.Services;
@@ -294,21 +295,12 @@ public partial class WorkflowsViewModel : ViewModelBase, IDisposable
                 source.HotkeyInfo.Modifiers));
 
         // Deep copy TaskSettings using JSON
-        var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
-        {
-            TypeNameHandling = Newtonsoft.Json.TypeNameHandling.Auto,
-            ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace,
-            Converters = new List<Newtonsoft.Json.JsonConverter>
-            {
-                new Newtonsoft.Json.Converters.StringEnumConverter(),
-                new XerahS.Common.Converters.SkColorJsonConverter()
-            }
-        };
         var effectCount = source.TaskSettings?.ImageSettings?.ImageEffectsPreset?.Effects?.Count ?? 0;
         var presetName = source.TaskSettings?.ImageSettings?.ImageEffectsPreset?.Name ?? "(null)";
         Console.WriteLine($"[Workflows] Duplicate workflow. Preset='{presetName}', Effects={effectCount}");
-        string json = Newtonsoft.Json.JsonConvert.SerializeObject(source.TaskSettings, jsonSettings);
-        clone.TaskSettings = Newtonsoft.Json.JsonConvert.DeserializeObject<TaskSettings>(json, jsonSettings) ?? new TaskSettings();
+        clone.TaskSettings = source.TaskSettings is { } sourceSettings
+            ? WatchFolderManager.CloneTaskSettings(sourceSettings)
+            : new TaskSettings();
 
         // Copy additional properties
         clone.Name = source.Name;

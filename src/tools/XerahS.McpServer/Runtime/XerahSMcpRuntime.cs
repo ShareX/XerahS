@@ -25,11 +25,11 @@
 
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
-using Newtonsoft.Json;
 using XerahS.Bootstrap;
 using XerahS.Common;
 using XerahS.Core;
 using XerahS.Core.Hotkeys;
+using XerahS.Core.Managers;
 using XerahS.Core.Services;
 using XerahS.Core.Tasks;
 using XerahS.History;
@@ -437,7 +437,7 @@ public sealed class XerahSMcpRuntime : IXerahSMcpRuntime
 
     private static TaskSettings CreateCaptureTaskSettings(string? workflowId, WorkflowType fallbackJob)
     {
-        var settings = CloneTaskSettings(ResolveWorkflowTaskSettings(workflowId));
+        var settings = WatchFolderManager.CloneTaskSettings(ResolveWorkflowTaskSettings(workflowId));
         settings.Job = fallbackJob;
         settings.AfterCaptureJob = AfterCaptureTasks.None;
         settings.AfterUploadJob = AfterUploadTasks.None;
@@ -447,7 +447,7 @@ public sealed class XerahSMcpRuntime : IXerahSMcpRuntime
 
     private static TaskSettings CreateUploadTaskSettings(string filePathOrName, string? destination, UploaderCategory? forcedCategory = null)
     {
-        var settings = CloneTaskSettings(SettingsManager.GetFirstWorkflowOrDefault(WorkflowType.FileUpload).TaskSettings);
+        var settings = WatchFolderManager.CloneTaskSettings(SettingsManager.GetFirstWorkflowOrDefault(WorkflowType.FileUpload).TaskSettings);
         settings.Job = WorkflowType.FileUpload;
         settings.AfterCaptureJob = AfterCaptureTasks.None;
         settings.AfterUploadJob = AfterUploadTasks.None;
@@ -563,18 +563,6 @@ public sealed class XerahSMcpRuntime : IXerahSMcpRuntime
         }
 
         return SettingsManager.DefaultTaskSettings ?? new TaskSettings();
-    }
-
-    private static TaskSettings CloneTaskSettings(TaskSettings source)
-    {
-        var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
-        {
-            TypeNameHandling = TypeNameHandling.Auto,
-            ObjectCreationHandling = ObjectCreationHandling.Replace
-        };
-
-        var json = JsonConvert.SerializeObject(source, jsonSettings);
-        return JsonConvert.DeserializeObject<TaskSettings>(json, jsonSettings) ?? new TaskSettings();
     }
 
     private static string SaveImageToFile(SkiaSharp.SKBitmap bitmap, TaskSettings settings)

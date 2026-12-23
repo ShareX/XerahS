@@ -26,10 +26,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
 using XerahS.Common;
-using XerahS.Common.Converters;
 using XerahS.Bootstrap;
 using XerahS.Core;
 using XerahS.Core.Cloud;
@@ -1082,29 +1079,12 @@ namespace XerahS.UI.ViewModels
             var uploadWorkflow = SettingsManager.GetFirstWorkflow(WorkflowType.FileUpload);
             if (uploadWorkflow?.TaskSettings != null)
             {
-                var settings = CloneTaskSettings(uploadWorkflow.TaskSettings);
+                var settings = WatchFolderManager.CloneTaskSettings(uploadWorkflow.TaskSettings);
                 settings.WorkflowId = uploadWorkflow.Id;
                 return settings;
             }
 
-            return CloneTaskSettings(SettingsManager.DefaultTaskSettings ?? new TaskSettings());
-        }
-
-        private static TaskSettings CloneTaskSettings(TaskSettings source)
-        {
-            var jsonSettings = new JsonSerializerSettings
-            {
-                TypeNameHandling = TypeNameHandling.Auto,
-                ObjectCreationHandling = ObjectCreationHandling.Replace,
-                Converters = new List<JsonConverter>
-                {
-                    new StringEnumConverter(),
-                    new SkColorJsonConverter()
-                }
-            };
-
-            var json = JsonConvert.SerializeObject(source, jsonSettings);
-            return JsonConvert.DeserializeObject<TaskSettings>(json, jsonSettings) ?? new TaskSettings();
+            return WatchFolderManager.CloneTaskSettings(SettingsManager.DefaultTaskSettings ?? new TaskSettings());
         }
 
         private async Task CombineSelectedImagesAsync(ImageCombinerOrientation orientation)

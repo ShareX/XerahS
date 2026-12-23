@@ -43,6 +43,7 @@ using XerahS.Bootstrap;
 using XerahS.Core;
 using XerahS.UI.ViewModels;
 using XerahS.Core.Hotkeys;
+using XerahS.Core.Managers;
 using Avalonia; // For Application.Current
 using XerahS.Core.Tasks;
 using ShareX.ImageEditor.Core.Annotations;
@@ -783,16 +784,10 @@ namespace XerahS.UI.Views
             if (workflow != null && workflow.TaskSettings != null)
             {
                 // Clone workflow settings to avoid modifying the original instance during execution
-                var jsonSettings = new Newtonsoft.Json.JsonSerializerSettings
-                {
-                    TypeNameHandling = Newtonsoft.Json.TypeNameHandling.Auto,
-                    ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace
-                };
                 var effectCount = workflow.TaskSettings?.ImageSettings?.ImageEffectsPreset?.Effects?.Count ?? 0;
                 var presetName = workflow.TaskSettings?.ImageSettings?.ImageEffectsPreset?.Name ?? "(null)";
                 Console.WriteLine($"[MainWindow] Clone workflow settings. Preset='{presetName}', Effects={effectCount}");
-                var json = Newtonsoft.Json.JsonConvert.SerializeObject(workflow.TaskSettings, jsonSettings);
-                settings = Newtonsoft.Json.JsonConvert.DeserializeObject<TaskSettings>(json, jsonSettings)!;
+                settings = WatchFolderManager.CloneTaskSettings(workflow.TaskSettings!);
 
                 // Store the workflow ID in the task settings for troubleshooting
                 settings.WorkflowId = workflow.Id;
