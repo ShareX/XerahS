@@ -80,6 +80,18 @@ public class BitmapRotationHelperTests
     }
 
     [Test]
+    public void RotateClockwise_KeepsHighBitDepthPixels()
+    {
+        using var linear = SKColorSpace.CreateSrgbLinear();
+        using var src = new SKBitmap(new SKImageInfo(3, 2, SKColorType.RgbaF16, SKAlphaType.Premul, linear));
+        using var result = BitmapRotationHelper.RotateClockwise(src, 90);
+
+        Assert.That(result.ColorType, Is.EqualTo(SKColorType.RgbaF16));
+        Assert.That(result.AlphaType, Is.EqualTo(SKAlphaType.Premul));
+        Assert.That(result.ColorSpace?.GammaIsLinear, Is.True);
+    }
+
+    [Test]
     public void RotateClockwise_270_SwapsDimensions()
     {
         using var src = MakeTestBitmap(100, 50);

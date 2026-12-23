@@ -369,7 +369,8 @@ internal sealed class DxgiDesktopDuplicationBackend : IScreenCaptureBackend
 
     private static SKBitmap Crop(SKBitmap source, SKRectI cropRect)
     {
-        var cropped = new SKBitmap(cropRect.Width, cropRect.Height);
+        var cropped = new SKBitmap(new SKImageInfo(
+            cropRect.Width, cropRect.Height, source.ColorType, source.AlphaType, source.ColorSpace));
         using var canvas = new SKCanvas(cropped);
         canvas.DrawBitmap(source, cropRect, new SKRect(0, 0, cropRect.Width, cropRect.Height), SKSamplingOptions.Default);
         return cropped;

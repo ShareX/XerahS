@@ -53,7 +53,9 @@ public static class BitmapRotationHelper
             targetHeight = source.Width;
         }
 
-        var result = new SKBitmap(targetWidth, targetHeight, SKColorType.Bgra8888, SKAlphaType.Premul);
+        // Keep the source pixel format, so a higher bit depth is not lost in the rotation.
+        var result = new SKBitmap(new SKImageInfo(
+            targetWidth, targetHeight, source.ColorType, source.AlphaType, source.ColorSpace));
         using var canvas = new SKCanvas(result);
         canvas.Clear(SKColors.Black);
 
