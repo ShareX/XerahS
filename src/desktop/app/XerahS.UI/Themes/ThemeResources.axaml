@@ -401,7 +401,7 @@
 
   <Style Selector="Separator.ToolbarSeparator">
     <Setter Property="Width" Value="1" />
-    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Height" Value="24" />
     <Setter Property="Margin" Value="4,0" />
     <Setter Property="Background" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
