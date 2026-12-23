@@ -131,15 +131,33 @@ namespace XerahS.Core.Tasks.Processors
             {
                 // OmaSnap editor on Hyprland when selected in settings (XIP0088); otherwise the XerahS editor.
                 var hostedAnnotation = info.Metadata?.Image != null
-                    ? await HostedEditorAndPinService.TryAnnotateAsync(info.Metadata.Image, token)
-                    : (Handled: false, Annotated: null);
+                    ? await HostedEditorAndPinService.TryAnnotateAsync(
+                        info.Metadata.Image,
+                        info.Metadata.CapturedMonitor,
+                        info.Metadata.CapturedRegion,
+                        token)
+                    : default;
                 if (hostedAnnotation.Handled)
                 {
+                    if (hostedAnnotation.Discard)
+                    {
+                        DebugHelper.WriteLine("OmaSnap editor discarded capture; aborting workflow.");
+                        return false;
+                    }
+
                     if (hostedAnnotation.Annotated != null)
                     {
                         info.Metadata!.Image!.Dispose();
                         info.Metadata.Image = hostedAnnotation.Annotated;
                         imageChanged = true;
+                    }
+
+                    if (hostedAnnotation.CopyOnly)
+                    {
+                        DebugHelper.WriteLine("OmaSnap editor copy-only action; skipping save and upload and copying to clipboard.");
+                        settings.AfterCaptureJob = AfterCaptureTasks.CopyImageToClipboard;
+                        settings.AfterUploadJob = AfterUploadTasks.None;
+                        info.FilePath = string.Empty;
                     }
                 }
                 else if (info.Metadata?.Image != null && PlatformServices.UI != null)

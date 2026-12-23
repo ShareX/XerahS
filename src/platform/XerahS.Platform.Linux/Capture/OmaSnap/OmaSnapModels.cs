@@ -34,6 +34,7 @@ namespace XerahS.Platform.Linux.Capture.OmaSnap;
 internal sealed class OmaSnapCapabilities
 {
     public const int MinimumHostMode = 1;
+    public const int QuickCopyHostMode = 2;
 
     [JsonPropertyName("schemaVersion")] public int SchemaVersion { get; init; }
     [JsonPropertyName("ok")] public bool Ok { get; init; }
@@ -56,6 +57,9 @@ internal sealed class OmaSnapCapabilities
     public bool IsUsable =>
         FailureReason == null &&
         Ok && Hyprland && ExtImageCopyCapture && LayerShell && HostMode >= MinimumHostMode;
+
+    [JsonIgnore]
+    public bool SupportsQuickCopyAndDiscard => IsUsable && HostMode >= QuickCopyHostMode;
 
     public bool SupportsTarget(HostedCaptureTarget target) =>
         Targets.Length == 0 || Targets.Contains(OmaSnapArguments.TargetName(target), StringComparer.OrdinalIgnoreCase);
@@ -147,6 +151,7 @@ internal sealed class OmaSnapResultJson
     [JsonPropertyName("region")] public OmaSnapRegionJson? Region { get; init; }
     [JsonPropertyName("window")] public OmaSnapWindowJson? Window { get; init; }
     [JsonPropertyName("annotated")] public bool Annotated { get; init; }
+    [JsonPropertyName("action")] public string? Action { get; init; }
     [JsonPropertyName("documentPath")] public string? DocumentPath { get; init; }
     [JsonPropertyName("omasnapVersion")] public string? OmaSnapVersion { get; init; }
     [JsonPropertyName("error")] public string? Error { get; init; }
@@ -181,6 +186,11 @@ internal static class OmaSnapResultParser
         }
 
         string? status = parsed?.Status?.Trim().ToLowerInvariant();
+        if (status == "discarded")
+        {
+            return HostedCaptureResult.Cancelled(discard: true);
+        }
+
         if (exitCode == OmaSnapExitCodes.Cancelled || status == "cancelled")
         {
             return HostedCaptureResult.Cancelled();
@@ -227,6 +237,7 @@ internal static class OmaSnapResultParser
             WindowClass = parsed.Window?.Class,
             WindowTitle = parsed.Window?.Title,
             Annotated = parsed.Annotated,
+            Action = string.IsNullOrWhiteSpace(parsed.Action) ? null : parsed.Action.Trim().ToLowerInvariant(),
             EngineVersion = parsed.OmaSnapVersion
         };
     }

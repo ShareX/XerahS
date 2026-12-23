@@ -28,6 +28,7 @@ using XerahS.Platform.Abstractions;
 using SkiaSharp;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 
 namespace XerahS.Core;
 
@@ -43,6 +44,12 @@ public class TaskMetadata : IDisposable
     public string? UploadURL { get; set; }
 
     public string? OcrText { get; set; }
+
+    /// <summary>Output name (for example "DP-1") where the capture was taken, when known.</summary>
+    public string? CapturedMonitor { get; set; }
+
+    /// <summary>Captured desktop region, when known, used to open follow-up editors on the same monitor.</summary>
+    public Rectangle? CapturedRegion { get; set; }
 
     private string? windowTitle;
 

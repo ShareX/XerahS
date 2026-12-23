@@ -112,5 +112,17 @@ namespace XerahS.Platform.Abstractions
         /// screenshot is detected to be in physical pixel space (e.g. KDE Plasma portal).
         /// </summary>
         public Rectangle? PhysicalRectForCrop { get; set; }
+
+        /// <summary>
+        /// Output name (for example "DP-1") reported by the capture backend, when known.
+        /// Used by follow-up editors such as OmaSnap to open on the captured monitor.
+        /// </summary>
+        public string? CapturedMonitor { get; set; }
+
+        /// <summary>
+        /// Capture region in desktop coordinates reported by the capture backend, when known.
+        /// Used to resolve the output name when <see cref="CapturedMonitor"/> is not set.
+        /// </summary>
+        public Rectangle? CapturedRegion { get; set; }
     }
 }

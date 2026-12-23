@@ -214,6 +214,18 @@ namespace XerahS.Core.Tasks.Pipeline
                         captureOptions.CaptureStartDelayCancellationToken = token;
                     }
                     image = await PlatformServices.ScreenCapture.CaptureRegionAsync(captureOptions);
+                    if (!string.IsNullOrWhiteSpace(captureOptions.CapturedMonitor))
+                    {
+                        metadata.CapturedMonitor = captureOptions.CapturedMonitor;
+                    }
+                    if (captureOptions.CapturedRegion is { Width: > 0, Height: > 0 } capturedRegion)
+                    {
+                        metadata.CapturedRegion = capturedRegion;
+                    }
+                    else if (captureOptions.PhysicalRectForCrop is { Width: > 0, Height: > 0 } physicalRect)
+                    {
+                        metadata.CapturedRegion = physicalRect;
+                    }
                     break;
 
                 case WorkflowType.ActiveWindow:
@@ -372,6 +384,10 @@ namespace XerahS.Core.Tasks.Pipeline
                         return PipelineStageResult.Stop;
                     }
                     var activeScreenBounds = PlatformServices.Screen.GetActiveScreenBounds();
+                    if (activeScreenBounds.Width > 0 && activeScreenBounds.Height > 0)
+                    {
+                        metadata.CapturedRegion = activeScreenBounds;
+                    }
                     image = await PlatformServices.ScreenCapture.CaptureRectAsync(
                         new SKRect(activeScreenBounds.X, activeScreenBounds.Y,
                             activeScreenBounds.Right, activeScreenBounds.Bottom),
@@ -386,6 +402,7 @@ namespace XerahS.Core.Tasks.Pipeline
                     var customRect = taskSettings!.CaptureSettings.CaptureCustomRegion;
                     if (TryCreateConfiguredCaptureRect(customRect, out var customCaptureRect))
                     {
+                        metadata.CapturedRegion = customRect;
                         image = await PlatformServices.ScreenCapture.CaptureRectAsync(customCaptureRect, captureOptions);
                     }
                     break;
@@ -398,6 +415,7 @@ namespace XerahS.Core.Tasks.Pipeline
                     if (LastRegionStore.TryGet(out var lastRegionRect) &&
                         TryCreateConfiguredCaptureRect(lastRegionRect, out var lastRegionCaptureRect))
                     {
+                        metadata.CapturedRegion = lastRegionRect;
                         image = await PlatformServices.ScreenCapture.CaptureRectAsync(lastRegionCaptureRect, captureOptions);
                     }
                     break;
@@ -595,10 +613,18 @@ namespace XerahS.Core.Tasks.Pipeline
                 metadata.ProcessName = result.WindowClass;
             }
 
-            if (result.Region is { Width: > 0, Height: > 0 } region &&
-                request.Target is HostedCaptureTarget.Smart or HostedCaptureTarget.Region or HostedCaptureTarget.Window)
+            if (!string.IsNullOrWhiteSpace(result.Monitor))
             {
-                LastRegionStore.Set(region);
+                metadata.CapturedMonitor = result.Monitor;
+            }
+
+            if (result.Region is { Width: > 0, Height: > 0 } region)
+            {
+                metadata.CapturedRegion = region;
+                if (request.Target is HostedCaptureTarget.Smart or HostedCaptureTarget.Region or HostedCaptureTarget.Window)
+                {
+                    LastRegionStore.Set(region);
+                }
             }
 
             return FinishCapture(context, image, captureStopwatch);

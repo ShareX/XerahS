@@ -23,6 +23,7 @@
 
 #endregion License Information (GPL v3)
 
+using System.Drawing;
 using XerahS.Platform.Abstractions;
 using XerahS.Platform.Linux.Services;
 
@@ -38,17 +39,22 @@ internal sealed class OmaSnapCaptureEngine : IHostedCaptureEngine
 
     private readonly LinuxDesktopProfile _profile;
     private readonly Func<string, OmaSnapClient> _createClient;
-
     private readonly Func<string> _runtimeFolder;
+    private readonly Func<IReadOnlyList<LinuxMonitorSnapshot>> _monitorProvider;
+    private readonly Func<Point?> _cursorPositionProvider;
 
     public OmaSnapCaptureEngine(
         LinuxDesktopProfile profile,
         Func<string, OmaSnapClient>? createClient = null,
-        Func<string>? runtimeFolder = null)
+        Func<string>? runtimeFolder = null,
+        Func<IReadOnlyList<LinuxMonitorSnapshot>>? monitorProvider = null,
+        Func<Point?>? cursorPositionProvider = null)
     {
         _profile = profile;
         _createClient = createClient ?? (path => new OmaSnapClient(path));
         _runtimeFolder = runtimeFolder ?? OmaSnapRuntimeFolder.Ensure;
+        _monitorProvider = monitorProvider ?? LinuxScreenService.QueryDetailedMonitors;
+        _cursorPositionProvider = cursorPositionProvider ?? (() => new LinuxDisplayDiagnosticsService().GetCursorPosition());
     }
 
     public string EngineId => Id;
@@ -77,7 +83,12 @@ internal sealed class OmaSnapCaptureEngine : IHostedCaptureEngine
         return await client.CaptureAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<HostedCaptureResult> AnnotateAsync(string imagePath, string editor = "overlay", CancellationToken cancellationToken = default)
+    public Task<HostedCaptureResult> AnnotateAsync(string imagePath, string editor = "overlay", CancellationToken cancellationToken = default)
+    {
+        return AnnotateAsync(imagePath, new HostedAnnotateOptions { Editor = editor }, cancellationToken);
+    }
+
+    public async Task<HostedCaptureResult> AnnotateAsync(string imagePath, HostedAnnotateOptions options, CancellationToken cancellationToken = default)
     {
         var (client, capabilities, reason) = await GetClientAsync(cancellationToken).ConfigureAwait(false);
         if (client == null)
@@ -85,12 +96,24 @@ internal sealed class OmaSnapCaptureEngine : IHostedCaptureEngine
             return HostedCaptureResult.Unavailable(reason!);
         }
 
+        string editor = string.IsNullOrWhiteSpace(options.Editor) ? "overlay" : options.Editor;
         if (capabilities!.Editor.Length > 0 && !capabilities.Editor.Contains(editor, StringComparer.OrdinalIgnoreCase))
         {
             return HostedCaptureResult.Unavailable($"OmaSnap {capabilities.Version} has no '{editor}' editor.");
         }
 
-        return await client.AnnotateAsync(imagePath, editor, cancellationToken).ConfigureAwait(false);
+        string? monitor = OmaSnapMonitorResolver.Resolve(
+            options.Monitor,
+            options.CaptureRegion,
+            _monitorProvider,
+            _cursorPositionProvider);
+
+        // Older OmaSnap binaries (hostMode 1) reject unknown flags with exit code 2.
+        bool clickToCopy = options.ClickToCopy && capabilities.SupportsQuickCopyAndDiscard;
+        bool escDiscards = options.EscDiscards && capabilities.SupportsQuickCopyAndDiscard;
+
+        return await client.AnnotateAsync(imagePath, editor, monitor, clickToCopy, escDiscards, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     public async Task<bool> PinAsync(string imagePath, IReadOnlyList<string>? uploadCommand = null, CancellationToken cancellationToken = default)

@@ -25,9 +25,11 @@
 
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.Text.Json;
 using SkiaSharp;
 using XerahS.Common;
+using XerahS.Platform.Abstractions;
 using XerahS.Platform.Linux.Capture.Contracts;
 using XerahS.Platform.Linux.Wayland.WindowQuery;
 
@@ -243,7 +245,7 @@ internal static class WaylandCliCapture
     /// <summary>
     /// Capture using Wayland CLI tools (grim/slurp/grimblast/hyprshot). Returns null if not Wayland.
     /// </summary>
-    public static async Task<SKBitmap?> CaptureAsync(LinuxCaptureKind kind, string? desktop)
+    public static async Task<SKBitmap?> CaptureAsync(LinuxCaptureKind kind, string? desktop, CaptureOptions? options = null)
     {
         if (!IsWayland)
         {
@@ -253,7 +255,7 @@ internal static class WaylandCliCapture
 
         return kind switch
         {
-            LinuxCaptureKind.Region => await CaptureRegionAsync(desktop).ConfigureAwait(false),
+            LinuxCaptureKind.Region => await CaptureRegionAsync(desktop, options).ConfigureAwait(false),
             LinuxCaptureKind.FullScreen => await CaptureWithGrimAsync().ConfigureAwait(false),
             LinuxCaptureKind.ActiveWindow => await CaptureActiveWindowAsync(desktop).ConfigureAwait(false),
             _ => null
@@ -263,7 +265,7 @@ internal static class WaylandCliCapture
     private static bool IsWlrootsDesktop(string? desktop) =>
         desktop == "HYPRLAND" || desktop == "SWAY";
 
-    private static async Task<SKBitmap?> CaptureRegionAsync(string? desktop)
+    private static async Task<SKBitmap?> CaptureRegionAsync(string? desktop, CaptureOptions? options)
     {
         if (desktop == "HYPRLAND")
         {
@@ -274,7 +276,7 @@ internal static class WaylandCliCapture
         }
         if (IsWlrootsDesktop(desktop) || desktop == null)
         {
-            var r = await CaptureWithGrimSlurpAsync().ConfigureAwait(false);
+            var r = await CaptureWithGrimSlurpAsync(options).ConfigureAwait(false);
             if (r != null) return r;
         }
 
@@ -344,7 +346,7 @@ internal static class WaylandCliCapture
         finally { TryDelete(tempFile); }
     }
 
-    private static async Task<SKBitmap?> CaptureWithGrimSlurpAsync()
+    private static async Task<SKBitmap?> CaptureWithGrimSlurpAsync(CaptureOptions? options)
     {
         var tempFile = Path.Combine(Path.GetTempPath(), $"sharex_screenshot_{Guid.NewGuid():N}.png");
         try
@@ -355,6 +357,11 @@ internal static class WaylandCliCapture
             if (slurpOutput == null) return null;
             var geometry = slurpOutput.Trim();
             if (string.IsNullOrEmpty(geometry)) return null;
+
+            if (options != null && TryParseSlurpGeometry(geometry, out var selectedRegion))
+            {
+                options.CapturedRegion = selectedRegion;
+            }
 
             var (_, exitCode) = await Task.Run(() => RunCliCapture(
                 "grim", $"-g \"{geometry}\" \"{tempFile}\"", 10000)).ConfigureAwait(false);
@@ -516,6 +523,41 @@ internal static class WaylandCliCapture
         }
         catch { return null; }
         finally { TryDelete(tempFile); }
+    }
+
+    internal static bool TryParseSlurpGeometry(string? geometry, out Rectangle region)
+    {
+        region = Rectangle.Empty;
+        if (string.IsNullOrWhiteSpace(geometry))
+        {
+            return false;
+        }
+
+        // Standard slurp output: "<x>,<y> <w>x<h>" (e.g. "120,80 300x200").
+        string[] parts = geometry.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2)
+        {
+            return false;
+        }
+
+        string[] origin = parts[0].Split(',');
+        string[] size = parts[1].Split('x', 'X');
+        if (origin.Length != 2 || size.Length != 2)
+        {
+            return false;
+        }
+
+        if (!int.TryParse(origin[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int x) ||
+            !int.TryParse(origin[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int y) ||
+            !int.TryParse(size[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int width) ||
+            !int.TryParse(size[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int height) ||
+            width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        region = new Rectangle(x, y, width, height);
+        return true;
     }
 
     private static void TryDelete(string path)

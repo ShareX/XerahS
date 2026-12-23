@@ -2,8 +2,9 @@
 # Fake OmaSnap for XerahS tests (XIP0088). Implements the host-mode contract without a display.
 #
 # Environment:
-#   FAKE_OMASNAP_MODE       ok | cancelled | error | garbage | timeout | nohost | stdout
+#   FAKE_OMASNAP_MODE       ok | cancelled | discarded | error | garbage | timeout | nohost | stdout
 #                           (default ok). "nohost" behaves like OmaSnap 1.21 (no host mode).
+#   FAKE_OMASNAP_ACTION     optional action field ("copy" | "save" | "both") for status=ok.
 #   FAKE_OMASNAP_ARGV_FILE  append each argv, one argument per line, then a "--" separator.
 #   FAKE_OMASNAP_PID_FILE   write this process id (lets tests check that cancel killed it).
 #   FAKE_OMASNAP_CAPS       override the --host-capabilities JSON.
@@ -63,6 +64,10 @@ case "$mode" in
         emit '{"schemaVersion":1,"status":"cancelled"}'
         exit 3
         ;;
+    discarded)
+        emit '{"schemaVersion":1,"status":"discarded"}'
+        exit 3
+        ;;
     error)
         emit '{"schemaVersion":1,"status":"error","error":"capture failed: no focused output"}'
         exit 1
@@ -79,5 +84,9 @@ esac
 
 # 2x1 PNG (red, blue).
 printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGP4zwAE/wEHAAH/4iOeWQAAAABJRU5ErkJggg==' | base64 -d > "$output"
-emit "{\"schemaVersion\":1,\"status\":\"ok\",\"target\":\"$target\",\"path\":\"$output\",\"pixelWidth\":2,\"pixelHeight\":1,\"logicalWidth\":2,\"logicalHeight\":1,\"scale\":1.0,\"monitor\":\"eDP-1\",\"region\":{\"x\":120,\"y\":80,\"width\":2,\"height\":1},\"window\":{\"class\":\"firefox\",\"title\":\"Example page\",\"address\":\"0x5559\"},\"annotated\":false,\"documentPath\":null,\"omasnapVersion\":\"1.22.0\"}"
+action_field=""
+if [ -n "${FAKE_OMASNAP_ACTION:-}" ]; then
+    action_field=",\"action\":\"${FAKE_OMASNAP_ACTION}\""
+fi
+emit "{\"schemaVersion\":1,\"status\":\"ok\",\"target\":\"$target\",\"path\":\"$output\",\"pixelWidth\":2,\"pixelHeight\":1,\"logicalWidth\":2,\"logicalHeight\":1,\"scale\":1.0,\"monitor\":\"eDP-1\",\"region\":{\"x\":120,\"y\":80,\"width\":2,\"height\":1},\"window\":{\"class\":\"firefox\",\"title\":\"Example page\",\"address\":\"0x5559\"},\"annotated\":false,\"documentPath\":null${action_field},\"omasnapVersion\":\"1.22.0\"}"
 exit 0

@@ -71,6 +71,19 @@ internal sealed class OmaSnapCaptureStrategy : ILinuxCaptureProvider
                 case HostedCaptureStatus.Cancelled:
                     return LinuxCaptureResult.Cancelled(ProviderId);
                 case HostedCaptureStatus.Ok when result.ImagePath != null:
+                    if (request.Options != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(result.Monitor))
+                        {
+                            request.Options.CapturedMonitor = result.Monitor;
+                        }
+
+                        if (result.Region is { Width: > 0, Height: > 0 } region)
+                        {
+                            request.Options.CapturedRegion = region;
+                        }
+                    }
+
                     SKBitmap? bitmap = SKBitmap.Decode(result.ImagePath);
                     return bitmap != null ? LinuxCaptureResult.Success(ProviderId, bitmap) : LinuxCaptureResult.Failure(ProviderId);
                 default:

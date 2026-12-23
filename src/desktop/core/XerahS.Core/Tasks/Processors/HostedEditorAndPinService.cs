@@ -23,11 +23,19 @@
 
 #endregion License Information (GPL v3)
 
+using System.Drawing;
 using SkiaSharp;
 using XerahS.Common;
 using XerahS.Platform.Abstractions;
 
 namespace XerahS.Core.Tasks.Processors;
+
+/// <summary>Outcome of a hosted annotation editor invocation.</summary>
+public readonly record struct HostedAnnotationOutcome(
+    bool Handled,
+    SKBitmap? Annotated,
+    bool Discard = false,
+    bool CopyOnly = false);
 
 /// <summary>
 /// OmaSnap annotation editor and pins on Hyprland (XIP0088 Phase 4). Every method reports whether
@@ -41,44 +49,79 @@ public static class HostedEditorAndPinService
     /// <summary>Test seam; defaults to the running OS.</summary>
     internal static Func<bool> IsLinux { get; set; } = OperatingSystem.IsLinux;
 
+    /// <summary>Test seam; defaults to <see cref="ApplicationConfig.LinuxAnnotationEditor"/>.</summary>
+    internal static Func<LinuxAnnotationEditor> EditorSettingProvider { get; set; } =
+        () => SettingsManager.Settings?.LinuxAnnotationEditor ?? LinuxAnnotationEditor.XerahS;
+
+    /// <summary>Test seam; defaults to <see cref="ApplicationConfig.LinuxOmaSnapQuickCopyAndDiscard"/>.</summary>
+    internal static Func<bool> QuickCopyAndDiscardSettingProvider { get; set; } =
+        () => SettingsManager.Settings?.LinuxOmaSnapQuickCopyAndDiscard ?? false;
+
     internal static bool ShouldUseOmaSnapEditor(LinuxAnnotationEditor setting, IHostedCaptureEngine? engine) =>
         setting == LinuxAnnotationEditor.OmaSnap && engine?.CurrentStatus.Available == true;
 
     /// <summary>
-    /// Runs the OmaSnap editor when selected and available. Returns (true, image) when OmaSnap
-    /// handled it: a new annotated bitmap, or null when the user pressed Esc (keep the original).
-    /// Returns (false, null) to fall back to the XerahS editor.
+    /// Runs the OmaSnap editor when selected and available. Returns Handled=true with:
+    /// - an annotated bitmap (and CopyOnly=true when the user chose copy-only),
+    /// - Discard=true when the user explicitly discarded the capture, or
+    /// - Annotated=null and Discard=false when the user pressed Esc in default mode (keep the original).
+    /// Returns Handled=false to fall back to the XerahS editor.
     /// </summary>
-    public static async Task<(bool Handled, SKBitmap? Annotated)> TryAnnotateAsync(SKBitmap image, CancellationToken cancellationToken = default)
+    public static async Task<HostedAnnotationOutcome> TryAnnotateAsync(
+        SKBitmap image,
+        string? monitor = null,
+        Rectangle? captureRegion = null,
+        CancellationToken cancellationToken = default)
     {
         IHostedCaptureEngine? engine = EngineProvider();
-        if (!IsLinux() || !ShouldUseOmaSnapEditor(SettingsManager.Settings?.LinuxAnnotationEditor ?? LinuxAnnotationEditor.XerahS, engine))
+        if (!IsLinux() || !ShouldUseOmaSnapEditor(EditorSettingProvider(), engine))
         {
-            return (false, null);
+            return new HostedAnnotationOutcome(false, null);
         }
 
         string? inputPath = WriteTempPng(image, "annotate");
         if (inputPath == null)
         {
-            return (false, null);
+            return new HostedAnnotationOutcome(false, null);
         }
+
+        bool quickCopyAndDiscard = QuickCopyAndDiscardSettingProvider();
+        var options = new HostedAnnotateOptions
+        {
+            Editor = "overlay",
+            Monitor = monitor,
+            CaptureRegion = captureRegion,
+            ClickToCopy = quickCopyAndDiscard,
+            EscDiscards = quickCopyAndDiscard
+        };
 
         try
         {
-            HostedCaptureResult result = await engine!.AnnotateAsync(inputPath, "overlay", cancellationToken).ConfigureAwait(false);
+            HostedCaptureResult result = await engine!.AnnotateAsync(inputPath, options, cancellationToken).ConfigureAwait(false);
             try
             {
                 switch (result.Status)
                 {
                     case HostedCaptureStatus.Ok when result.ImagePath != null:
                         SKBitmap? annotated = SKBitmap.Decode(result.ImagePath);
-                        return annotated != null ? (true, annotated) : (false, null);
+                        if (annotated == null)
+                        {
+                            return new HostedAnnotationOutcome(false, null);
+                        }
+
+                        // Without the opt-in, a plain copy keeps the configured save and upload tasks.
+                        bool copyOnly = quickCopyAndDiscard &&
+                            string.Equals(result.Action, "copy", StringComparison.OrdinalIgnoreCase);
+                        return new HostedAnnotationOutcome(true, annotated, Discard: false, CopyOnly: copyOnly);
+                    case HostedCaptureStatus.Cancelled when result.Discard:
+                        DebugHelper.WriteLine("OmaSnap editor: discarded; stopping workflow.");
+                        return new HostedAnnotationOutcome(true, null, Discard: true, CopyOnly: false);
                     case HostedCaptureStatus.Cancelled:
                         DebugHelper.WriteLine("OmaSnap editor: cancelled; keeping the original capture.");
-                        return (true, null);
+                        return new HostedAnnotationOutcome(true, null);
                     default:
                         DebugHelper.WriteLine($"OmaSnap editor: {result.Status} ({result.Error}); using the XerahS editor.");
-                        return (false, null);
+                        return new HostedAnnotationOutcome(false, null);
                 }
             }
             finally

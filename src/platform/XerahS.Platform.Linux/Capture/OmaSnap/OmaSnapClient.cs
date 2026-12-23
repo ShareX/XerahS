@@ -96,10 +96,16 @@ internal sealed class OmaSnapClient
             cancellationToken);
     }
 
-    public Task<HostedCaptureResult> AnnotateAsync(string inputPath, string editor, CancellationToken cancellationToken = default)
+    public Task<HostedCaptureResult> AnnotateAsync(
+        string inputPath,
+        string editor,
+        string? monitor = null,
+        bool clickToCopy = false,
+        bool escDiscards = false,
+        CancellationToken cancellationToken = default)
     {
         return RunHostedAsync(
-            (output, resultJson) => OmaSnapArguments.Annotate(inputPath, output, resultJson, editor),
+            (output, resultJson) => OmaSnapArguments.Annotate(inputPath, output, resultJson, editor, monitor, clickToCopy, escDiscards),
             environment: null,
             cancellationToken);
     }

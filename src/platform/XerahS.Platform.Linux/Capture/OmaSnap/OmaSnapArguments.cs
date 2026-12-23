@@ -87,16 +87,41 @@ internal static class OmaSnapArguments
         return args;
     }
 
-    public static IReadOnlyList<string> Annotate(string inputPath, string outputPath, string resultPath, string editor)
+    public static IReadOnlyList<string> Annotate(
+        string inputPath,
+        string outputPath,
+        string resultPath,
+        string editor,
+        string? monitor = null,
+        bool clickToCopy = false,
+        bool escDiscards = false)
     {
-        return
-        [
+        var args = new List<string>
+        {
             "--host", HostName,
             "--file", inputPath,
             "--output", outputPath,
             "--result-json", resultPath,
             "--editor", NormalizeEditor(editor)
-        ];
+        };
+
+        if (!string.IsNullOrWhiteSpace(monitor))
+        {
+            args.Add("--handoff-monitor");
+            args.Add(monitor.Trim());
+        }
+
+        if (clickToCopy)
+        {
+            args.Add("--host-click-copy");
+        }
+
+        if (escDiscards)
+        {
+            args.Add("--host-esc-discards");
+        }
+
+        return args;
     }
 
     public static IReadOnlyList<string> Pin(string imagePath) => ["--host", HostName, "--pin", imagePath];

@@ -176,7 +176,7 @@ namespace XerahS.Platform.Linux
 
         Task<SKBitmap?> ILinuxCaptureRuntime.TryWlrootsCaptureAsync(LinuxCaptureKind kind, string? desktop, CaptureOptions? options)
         {
-            return WaylandCliCapture.CaptureAsync(kind, desktop);
+            return WaylandCliCapture.CaptureAsync(kind, desktop, options);
         }
 
         async Task<SKBitmap?> ILinuxCaptureRuntime.TryX11NativeCaptureAsync(

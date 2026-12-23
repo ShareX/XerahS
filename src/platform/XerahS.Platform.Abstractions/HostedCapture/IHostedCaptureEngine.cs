@@ -59,6 +59,25 @@ public sealed record HostedCaptureRequest(HostedCaptureTarget Target)
     public bool DisableRecents { get; init; }
 }
 
+/// <summary>Options for opening a hosted annotation editor on an existing PNG.</summary>
+public sealed record HostedAnnotateOptions
+{
+    /// <summary>Editor presentation: "overlay" or "window".</summary>
+    public string Editor { get; init; } = "overlay";
+
+    /// <summary>Output name (for example "DP-1") where the editor should open, when known.</summary>
+    public string? Monitor { get; init; }
+
+    /// <summary>Captured region in desktop coordinates, used to resolve an output name when <see cref="Monitor"/> is not set.</summary>
+    public Rectangle? CaptureRegion { get; init; }
+
+    /// <summary>Opt-in (#325): click image before picking a tool to copy-only and close; right-click discards.</summary>
+    public bool ClickToCopy { get; init; }
+
+    /// <summary>Opt-in (#325): pressing Esc discards the capture instead of keeping the original.</summary>
+    public bool EscDiscards { get; init; }
+}
+
 /// <summary>Result of a hosted capture. <see cref="ImagePath"/> is owned by the engine until released.</summary>
 public sealed class HostedCaptureResult
 {
@@ -72,6 +91,10 @@ public sealed class HostedCaptureResult
     public string? WindowClass { get; init; }
     public string? WindowTitle { get; init; }
     public bool Annotated { get; init; }
+    /// <summary>Host output action ("copy", "save", "both") when reported by the engine; null for older binaries.</summary>
+    public string? Action { get; init; }
+    /// <summary>True when the user explicitly discarded the capture so the host should abort the workflow.</summary>
+    public bool Discard { get; init; }
     public string? EngineVersion { get; init; }
     public string? Error { get; init; }
 
@@ -83,8 +106,8 @@ public sealed class HostedCaptureResult
     public static HostedCaptureResult Failed(string error) =>
         new() { Status = HostedCaptureStatus.Failed, Error = error };
 
-    public static HostedCaptureResult Cancelled() =>
-        new() { Status = HostedCaptureStatus.Cancelled };
+    public static HostedCaptureResult Cancelled(bool discard = false) =>
+        new() { Status = HostedCaptureStatus.Cancelled, Discard = discard };
 }
 
 /// <summary>Snapshot of whether a hosted capture engine can be used and why.</summary>
@@ -118,6 +141,10 @@ public interface IHostedCaptureEngine
 
     /// <summary>Opens the engine's annotation editor on an existing PNG.</summary>
     Task<HostedCaptureResult> AnnotateAsync(string imagePath, string editor = "overlay", CancellationToken cancellationToken = default);
+
+    /// <summary>Opens the engine's annotation editor on an existing PNG with explicit monitor and mode options.</summary>
+    Task<HostedCaptureResult> AnnotateAsync(string imagePath, HostedAnnotateOptions options, CancellationToken cancellationToken = default) =>
+        AnnotateAsync(imagePath, options.Editor, cancellationToken);
 
     /// <summary>Shows a floating pin of the image. The pin's Upload control uses <paramref name="uploadCommand"/> when given.</summary>
     Task<bool> PinAsync(string imagePath, IReadOnlyList<string>? uploadCommand = null, CancellationToken cancellationToken = default);
