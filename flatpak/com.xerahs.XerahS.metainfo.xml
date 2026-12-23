@@ -42,6 +42,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.0.1" date="2026-12-23">
+      <description>
+        <p>See CHANGELOG.md for details.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-23">
       <description>
         <p>See CHANGELOG.md for details.</p>
