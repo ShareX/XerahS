@@ -168,4 +168,31 @@ public class SelectionStateMachineTests
         Assert.That(SelectionSnapHelper.HitTest(selection, new PixelPoint(60, 60), 8), Is.EqualTo(SelectionHandle.Body));
         Assert.That(SelectionSnapHelper.HitTest(selection, new PixelPoint(200, 200), 8), Is.EqualTo(SelectionHandle.None));
     }
+
+    [Test]
+    public void ClearSelection_WhenSelected_ReturnsToHoveringWithEmptySelection()
+    {
+        var stateMachine = new SelectionStateMachine(quickCrop: false);
+        stateMachine.BeginDrag(new PixelPoint(0, 0));
+        stateMachine.UpdateCursorPosition(new PixelPoint(40, 30));
+        stateMachine.EndDrag();
+
+        stateMachine.ClearSelection();
+
+        Assert.That(stateMachine.CurrentState, Is.EqualTo(CaptureState.Hovering));
+        Assert.That(stateMachine.SelectionRect.IsEmpty, Is.True);
+    }
+
+    [Test]
+    public void ClearSelection_WhileDragging_KeepsTheDrag()
+    {
+        var stateMachine = new SelectionStateMachine(quickCrop: false);
+        stateMachine.BeginDrag(new PixelPoint(0, 0));
+        stateMachine.UpdateCursorPosition(new PixelPoint(40, 30));
+
+        stateMachine.ClearSelection();
+
+        Assert.That(stateMachine.CurrentState, Is.EqualTo(CaptureState.Dragging));
+        Assert.That(stateMachine.SelectionRect, Is.EqualTo(new PixelRect(0, 0, 40, 30)));
+    }
 }

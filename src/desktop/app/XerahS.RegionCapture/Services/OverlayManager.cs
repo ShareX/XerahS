@@ -90,6 +90,21 @@ public sealed class OverlayManager : IDisposable
                 _overlays.Add(overlay);
             }
 
+            foreach (var overlay in _overlays)
+            {
+                var source = overlay;
+                source.CaptureControl.SelectionChanged += rect =>
+                {
+                    foreach (var peer in _overlays)
+                    {
+                        if (peer != source)
+                        {
+                            peer.CaptureControl.ShowPeerSelection(rect);
+                        }
+                    }
+                };
+            }
+
             // Determine primary overlay first so we can show and focus it before others (helps Linux/Wayland grant focus sooner)
             int primaryIndex = -1;
             for (int i = 0; i < monitors.Count; i++)
