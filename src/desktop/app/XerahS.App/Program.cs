@@ -1035,7 +1035,7 @@ namespace XerahS.App
                     return;
                 }
 
-                TaskSettings settings = CloneTaskSettings(workflow.TaskSettings ?? SettingsManager.DefaultTaskSettings ?? new TaskSettings());
+                TaskSettings settings = WatchFolderManager.CloneTaskSettings(workflow.TaskSettings ?? SettingsManager.DefaultTaskSettings ?? new TaskSettings());
                 settings.WorkflowId = workflow.Id;
                 settings.Job = workflow.Job;
 
