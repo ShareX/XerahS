@@ -10,9 +10,9 @@ The format follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html):
 
 ---
 
-## v1.0.0
+## v1.0.1
 
-The first major release of XerahS. It brings native Wayland region capture, a safer clipboard and settings core, and a long list of capture and recording fixes. v0.35.1 to v0.36.2 were never published; their changes ship here.
+The first major release of XerahS. It brings native Wayland region capture, a safer clipboard and settings core, and a long list of capture and recording fixes. v0.35.1 to v1.0.0 were never published; their changes ship here.
 
 ### Changes to know about
 
