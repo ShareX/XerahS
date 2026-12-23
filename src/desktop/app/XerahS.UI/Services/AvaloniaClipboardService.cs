@@ -110,7 +110,7 @@ public sealed partial class AvaloniaClipboardService : IClipboardService
 
     /// <summary>
     /// Same Avalonia clipboard pattern as ShareX.ImageEditor.Loader App.axaml.cs (lines 65–81):
-    /// bytes → MemoryStream → Bitmap → DataTransfer + DataTransferItem → SetDataAsync.
+    /// bytes → DataTransferItem that decodes a Bitmap per read → DataTransfer → SetDataAsync.
     /// Using SetDataAsync (and DataTransfer) ensures the same code path works on all OSes (Windows, macOS, Linux).
     /// </summary>
     internal static async Task SetImageBytesAsync(IClipboard clipboard, byte[] bytes)
@@ -118,15 +118,18 @@ public sealed partial class AvaloniaClipboardService : IClipboardService
         if (clipboard == null || bytes == null || bytes.Length == 0)
             return;
 
+        // Fail here, at copy time, when the bytes are not an image.
         using (var stream = new MemoryStream(bytes))
+        using (new Bitmap(stream))
         {
-            var bitmap = new Bitmap(stream);
-            var data = new DataTransfer();
-            var item = new DataTransferItem();
-            item.SetBitmap(bitmap);
-            data.Add(item);
-            await clipboard.SetDataAsync(data);
         }
+
+        // Every reader gets its own bitmap. While we own the clipboard, X11 and Wayland hand the
+        // stored value straight back to in-app readers, which dispose it; a shared bitmap would then
+        // be dead when another application pastes, and that crashed the app (#332).
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.Create(DataFormat.Bitmap, () => new Bitmap(new MemoryStream(bytes))));
+        await clipboard.SetDataAsync(data);
     }
 
     public string[]? GetFileDropList()

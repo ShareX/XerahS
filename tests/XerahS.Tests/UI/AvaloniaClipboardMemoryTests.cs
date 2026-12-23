@@ -78,6 +78,51 @@ public class AvaloniaClipboardMemoryTests
     }
 
     /// <summary>
+    /// Regression (#332): while we own the clipboard, X11 returns our own DataTransfer to in-app
+    /// readers. GetImage disposes what it reads, so a later paste elsewhere hit a disposed bitmap.
+    /// </summary>
+    [AvaloniaTest]
+    public async Task SetImage_SurvivesAnInAppRead_ThenAPasteElsewhere()
+    {
+        var clipboard = DispatchProxy.Create<IClipboard, OwnedClipboardProxy>();
+        var service = new AvaloniaClipboardService(clipboard);
+        using var source = new SKBitmap(2, 2);
+        source.Erase(SKColors.Red);
+        service.SetImage(source);
+
+        using (var first = service.GetImage())
+        {
+            Assert.That(first, Is.Not.Null);
+        }
+
+        var stored = ((OwnedClipboardProxy)(object)clipboard).Data!;
+        using var pasted = await stored.TryGetBitmapAsync();
+        using var stream = new MemoryStream();
+        Assert.DoesNotThrow(() => pasted!.Save(stream, PngBitmapEncoderOptions.Default));
+        Assert.That(stream.Length, Is.GreaterThan(0));
+    }
+
+    /// <summary>Hands back the stored data unchanged, like X11 while we own the selection.</summary>
+    public class OwnedClipboardProxy : DispatchProxy
+    {
+        public IAsyncDataTransfer? Data { get; private set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            switch (targetMethod?.Name)
+            {
+                case nameof(IClipboard.SetDataAsync):
+                    Data = (IAsyncDataTransfer?)args![0];
+                    return Task.CompletedTask;
+                case nameof(IClipboard.TryGetDataAsync):
+                    return Task.FromResult(Data);
+                default:
+                    throw new NotSupportedException(targetMethod?.Name);
+            }
+        }
+    }
+
+    /// <summary>
     /// Regression: SetText from a background thread (CaptureJobProcessor "copy file path") ran
     /// SetTextAsync(...).GetResult() on the UI thread; clipboard writes that need the UI loop to
     /// finish never did, freezing the UI and the tray menu.
