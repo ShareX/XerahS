@@ -32,22 +32,25 @@ using XerahS.RegionCapture.ScreenRecording;
 namespace XerahS.UI.Services;
 
 /// <summary>
-/// While a screen recording is running or paused, Enter stops it. The binding is removed
-/// as soon as the recording leaves that state, so Enter is not captured the rest of the time.
+/// While a screen recording is running or paused, Enter stops it when the user turned that on.
+/// The key is global, so it never reaches the recorded application; that is why it is opt-in.
+/// The binding is removed as soon as the recording leaves that state.
 /// </summary>
 public sealed class RecordingEnterStopHotkey : IDisposable
 {
     private readonly IScreenRecordingCoordinator _coordinator;
     private readonly IHotkeyService _hotkeys;
+    private readonly Func<bool> _isEnabled;
     private readonly HotkeyInfo _enter = new(Key.Return);
     private bool _listening;
     private bool _registerFailed;
     private bool _disposed;
 
-    public RecordingEnterStopHotkey(IScreenRecordingCoordinator coordinator, IHotkeyService hotkeys)
+    public RecordingEnterStopHotkey(IScreenRecordingCoordinator coordinator, IHotkeyService hotkeys, Func<bool> isEnabled)
     {
         _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
         _hotkeys = hotkeys ?? throw new ArgumentNullException(nameof(hotkeys));
+        _isEnabled = isEnabled ?? throw new ArgumentNullException(nameof(isEnabled));
         _coordinator.StatusChanged += OnStatusChanged;
         _hotkeys.HotkeyTriggered += OnHotkeyTriggered;
         SetListening(_coordinator.IsRecording || _coordinator.IsPaused);
@@ -94,7 +97,7 @@ public sealed class RecordingEnterStopHotkey : IDisposable
             return;
         }
 
-        if (listen)
+        if (listen && _isEnabled())
         {
             if (_listening || _registerFailed)
             {

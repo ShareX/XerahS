@@ -169,8 +169,12 @@ public class TrayIconHelper : INotifyPropertyChanged
         {
             return _currentRecordingStatus switch
             {
-                RecordingStatus.Recording => $"{AppResources.AppName} - Recording (Enter or tray click to stop)",
-                RecordingStatus.Paused => $"{AppResources.AppName} - Paused (Enter to stop, tray click to resume)",
+                RecordingStatus.Recording => SettingsManager.Settings.StopRecordingWithEnter
+                    ? $"{AppResources.AppName} - Recording (Enter or tray click to stop)"
+                    : $"{AppResources.AppName} - Recording (tray click to stop)",
+                RecordingStatus.Paused => SettingsManager.Settings.StopRecordingWithEnter
+                    ? $"{AppResources.AppName} - Paused (Enter to stop, tray click to resume)"
+                    : $"{AppResources.AppName} - Paused (tray click to resume)",
                 RecordingStatus.Initializing => $"{AppResources.AppName} - Starting recording...",
                 RecordingStatus.Finalizing => $"{AppResources.AppName} - Finalizing...",
                 _ => AppResources.AppName
@@ -758,7 +762,7 @@ public class TrayIconHelper : INotifyPropertyChanged
     public void OnTrayClick()
     {
         // When recording is active, tray click honours the tooltip promise:
-        // "Recording (Enter or tray click to stop)" / "Paused (Enter to stop, tray click to resume)"
+        // click stops a running recording and resumes a paused one.
         if (_currentRecordingStatus == RecordingStatus.Recording)
         {
             DebugHelper.WriteLine("Tray click: Recording active, stopping recording");

@@ -27,6 +27,7 @@
 
 using Avalonia.Input;
 using NUnit.Framework;
+using XerahS.Core;
 using XerahS.Platform.Abstractions;
 using XerahS.RegionCapture.ScreenRecording;
 using XerahS.Tests.Xip0052;
@@ -42,7 +43,7 @@ public class RecordingEnterStopHotkeyTests
     {
         var coordinator = new FakeScreenRecordingCoordinator();
         var hotkeys = new FakeHotkeyService();
-        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys);
+        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys, () => true);
 
         coordinator.RaiseStatusChanged(RecordingStatus.Recording, TimeSpan.Zero);
         coordinator.RaiseStatusChanged(RecordingStatus.Recording, TimeSpan.FromSeconds(1));
@@ -60,7 +61,7 @@ public class RecordingEnterStopHotkeyTests
     {
         var coordinator = new FakeScreenRecordingCoordinator();
         var hotkeys = new FakeHotkeyService();
-        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys);
+        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys, () => true);
 
         coordinator.RaiseStatusChanged(RecordingStatus.Recording, TimeSpan.Zero);
         var other = new HotkeyInfo(Key.Escape) { Id = 99 };
@@ -74,7 +75,7 @@ public class RecordingEnterStopHotkeyTests
     {
         var coordinator = new FakeScreenRecordingCoordinator();
         var hotkeys = new FakeHotkeyService();
-        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys);
+        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys, () => true);
 
         coordinator.RaiseStatusChanged(RecordingStatus.Paused, TimeSpan.FromSeconds(2));
         hotkeys.Raise(hotkeys.LastRegistered!);
@@ -93,7 +94,7 @@ public class RecordingEnterStopHotkeyTests
     {
         var coordinator = new FakeScreenRecordingCoordinator();
         var hotkeys = new FakeHotkeyService { FailNextRegister = true };
-        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys);
+        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys, () => true);
 
         coordinator.RaiseStatusChanged(RecordingStatus.Recording, TimeSpan.Zero);
         coordinator.RaiseStatusChanged(RecordingStatus.Recording, TimeSpan.FromSeconds(1));
@@ -105,6 +106,25 @@ public class RecordingEnterStopHotkeyTests
 
         Assert.That(hotkeys.RegisterCount, Is.EqualTo(2));
         Assert.That(hotkeys.IsRegistered(hotkeys.LastRegistered!), Is.True);
+    }
+
+    [Test]
+    public void DefaultSettings_LeaveEnterToTheRecordedApplication()
+    {
+        var settings = new ApplicationConfig();
+        var coordinator = new FakeScreenRecordingCoordinator();
+        var hotkeys = new FakeHotkeyService();
+        using var binder = new RecordingEnterStopHotkey(coordinator, hotkeys, () => settings.StopRecordingWithEnter);
+
+        coordinator.RaiseStatusChanged(RecordingStatus.Recording, TimeSpan.Zero);
+
+        Assert.That(hotkeys.RegisterCount, Is.EqualTo(0));
+
+        settings.StopRecordingWithEnter = true;
+        coordinator.RaiseStatusChanged(RecordingStatus.Idle, TimeSpan.Zero);
+        coordinator.RaiseStatusChanged(RecordingStatus.Recording, TimeSpan.Zero);
+
+        Assert.That(hotkeys.RegisterCount, Is.EqualTo(1));
     }
 
     private sealed class FakeHotkeyService : IHotkeyService

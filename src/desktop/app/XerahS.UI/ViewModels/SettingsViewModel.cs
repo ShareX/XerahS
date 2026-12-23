@@ -125,6 +125,9 @@ namespace XerahS.UI.ViewModels
         private bool _disableToastNotification;
 
         [ObservableProperty]
+        private bool _stopRecordingWithEnter;
+
+        [ObservableProperty]
         private bool _autoCheckUpdate;
 
         [ObservableProperty]
@@ -296,6 +299,7 @@ namespace XerahS.UI.ViewModels
             TrayIconProgressEnabled = settings.TrayIconProgressEnabled;
             TaskbarProgressEnabled = settings.TaskbarProgressEnabled;
             DisableToastNotification = settings.DisableToastNotification;
+            StopRecordingWithEnter = settings.StopRecordingWithEnter;
             AutoCheckUpdate = settings.AutoCheckUpdate;
             UpdateChannel = settings.UpdateChannel;
             PreReleaseUpdateSource = settings.PreReleaseUpdateSource;
@@ -416,6 +420,7 @@ namespace XerahS.UI.ViewModels
             settings.TrayIconProgressEnabled = TrayIconProgressEnabled;
             settings.TaskbarProgressEnabled = TaskbarProgressEnabled;
             settings.DisableToastNotification = DisableToastNotification;
+            settings.StopRecordingWithEnter = StopRecordingWithEnter;
             settings.AutoCheckUpdate = AutoCheckUpdate;
             settings.UpdateChannel = UpdateChannel;
             settings.PreReleaseUpdateSource = PreReleaseUpdateSource;
@@ -541,6 +546,7 @@ namespace XerahS.UI.ViewModels
             ShowTray = true;
             SilentRun = false;
             DisableToastNotification = false;
+            StopRecordingWithEnter = false;
             SelectedTheme = 0;
             LinuxRegionSelectorPreference = LinuxInteractiveRegionSelectorPreference.Automatic;
             MacOSRegionSelectorPreference = MacOSInteractiveRegionSelectorPreference.Automatic;

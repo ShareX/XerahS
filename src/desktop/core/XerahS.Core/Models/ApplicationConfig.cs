@@ -89,12 +89,24 @@ public class ApplicationConfig : SettingsBase<ApplicationConfig>
     /// the toast window is hidden. See issue #252.
     /// </summary>
     public bool DisableToastNotification = false;
+    /// <summary>
+    /// Bind Enter globally while recording so it stops the recording. Off by default because the
+    /// key then never reaches the application being recorded.
+    /// </summary>
+    public bool StopRecordingWithEnter = false;
     public bool? LinuxUseWaylandPortalServices = null;
     /// <summary>
     /// Annotation editor for AnnotateImage on Hyprland sessions where OmaSnap is available (XIP0088).
     /// XerahS keeps sidecar annotation files and History re-editing; OmaSnap is the native overlay editor.
     /// </summary>
     public LinuxAnnotationEditor LinuxAnnotationEditor = LinuxAnnotationEditor.XerahS;
+    /// <summary>
+    /// Opt-in OmaSnap overlay preview flow (#325): start with no tool selected so left-clicking the
+    /// image copies it and closes (skipping save and upload), while right-clicking or pressing Esc
+    /// discards the capture and stops the workflow. Picking any tool restores normal editing.
+    /// Off by default so Esc keeps the original capture.
+    /// </summary>
+    public bool LinuxOmaSnapQuickCopyAndDiscard = false;
     /// <summary>Development override for the OmaSnap binary. Empty uses the bundled copy.</summary>
     public string LinuxOmaSnapPathOverride = string.Empty;
     /// <summary>

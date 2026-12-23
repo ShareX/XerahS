@@ -277,7 +277,10 @@ public partial class App : Application
             _trayIconController = new TrayIconController();
             _workflowOrchestrator.Start(desktop, _baseTitle);
             TrayIconHelper.Instance.Initialize(screenRecordingCoordinator);
-            _recordingEnterStopHotkey = new RecordingEnterStopHotkey(screenRecordingCoordinator, PlatformServices.Hotkey);
+            _recordingEnterStopHotkey = new RecordingEnterStopHotkey(
+                screenRecordingCoordinator,
+                PlatformServices.Hotkey,
+                () => SettingsManager.Settings.StopRecordingWithEnter);
             _trayIconController.Initialize();
             InitializeClipboardMonitor(desktop.MainWindow);
             IdleMemoryTrimmer.Initialize(desktop, taskManager);

@@ -89,6 +89,20 @@ namespace XerahS.UI.ViewModels
             }
         }
 
+        /// <summary>OmaSnap editor flow where a click copies and a right-click or Esc discards (#325).</summary>
+        public bool LinuxOmaSnapQuickCopyAndDiscard
+        {
+            get => SettingsManager.Settings.LinuxOmaSnapQuickCopyAndDiscard;
+            set
+            {
+                if (SettingsManager.Settings.LinuxOmaSnapQuickCopyAndDiscard != value)
+                {
+                    SettingsManager.Settings.LinuxOmaSnapQuickCopyAndDiscard = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         private void RefreshLinuxOmaSnapStatus()
         {
             HostedCaptureEngineStatus? status = PlatformServices.HostedCaptureEngine?.CurrentStatus;
