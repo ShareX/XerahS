@@ -136,9 +136,28 @@ public sealed class ScreenRecorderServiceTests
         });
     }
 
+    [Test]
+    public async Task Dispose_WhileRecording_StopsWithoutDeadlock()
+    {
+        ScreenRecorderService.CaptureSourceFactory = () => new FakeCaptureSource { StopDelay = TimeSpan.FromMilliseconds(50) };
+        var service = new ScreenRecorderService();
+        var statuses = new List<RecordingStatus>();
+        service.StatusChanged += (_, args) => statuses.Add(args.Status);
+
+        await service.StartRecordingAsync(new RecordingOptions());
+        Task dispose = Task.Run(service.Dispose);
+        Task finished = await Task.WhenAny(dispose, Task.Delay(TimeSpan.FromSeconds(10)));
+
+        Assert.That(finished, Is.SameAs(dispose), "Dispose blocked while stopping an active recording.");
+        await dispose;
+        Assert.That(statuses, Is.Not.Empty);
+        Assert.That(statuses[^1], Is.EqualTo(RecordingStatus.Idle));
+    }
+
     public sealed class FakeCaptureSource : ICaptureSource
     {
         public bool ShowCursor { get; set; }
+        public TimeSpan StopDelay { get; init; }
 
         public event EventHandler<FrameArrivedEventArgs>? FrameArrived
         {
@@ -152,7 +171,7 @@ public sealed class ScreenRecorderServiceTests
 
         public Task StartCaptureAsync() => Task.CompletedTask;
 
-        public Task StopCaptureAsync() => Task.CompletedTask;
+        public Task StopCaptureAsync() => Task.Delay(StopDelay);
 
         public void Dispose()
         {

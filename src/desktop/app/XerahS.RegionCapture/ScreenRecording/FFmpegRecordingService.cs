@@ -43,6 +43,7 @@ public class FFmpegRecordingService : IRecordingService
     private readonly Stopwatch _stopwatch = new();
     private readonly Lock _lock = new();
     private bool _disposed;
+    private static readonly TimeSpan DisposeStopTimeout = TimeSpan.FromSeconds(20);
     private string? _ffmpegPath;
     private Task? _ffmpegTask;
 
@@ -567,22 +568,33 @@ public class FFmpegRecordingService : IRecordingService
     {
         if (_disposed) return;
 
+        bool stopRecording;
         lock (_lock)
         {
-            _disposed = true;
+            if (_disposed) return;
 
+            _disposed = true;
+            stopRecording = _status == RecordingStatus.Recording;
+        }
+
+        // StopRecordingAsync takes _lock again on another thread, so never wait for it while holding the lock.
+        if (stopRecording)
+        {
             try
             {
-                if (_status == RecordingStatus.Recording)
+                if (!Task.Run(StopRecordingAsync).Wait(DisposeStopTimeout))
                 {
-                    StopRecordingAsync().Wait();
+                    DebugHelper.WriteLine("[FFmpegRecordingService] Recording did not stop in time during dispose.");
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // Best effort cleanup
+                DebugHelper.WriteException(ex, "[FFmpegRecordingService] Failed to stop recording during dispose.");
             }
+        }
 
+        lock (_lock)
+        {
             _ffmpeg?.Close();
             _ffmpeg = null;
         }

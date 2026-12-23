@@ -965,7 +965,8 @@ public sealed class WaylandPortalRecordingService : IRecordingService
         {
             if (_status == RecordingStatus.Recording)
             {
-                StopRecordingAsync().Wait();
+                // Run off the caller thread so a UI synchronization context cannot block the continuations.
+                Task.Run(StopRecordingAsync).Wait();
             }
         }
         catch
