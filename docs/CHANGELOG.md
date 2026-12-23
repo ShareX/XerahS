@@ -10,20 +10,46 @@ The format follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html):
 
 ---
 
-## v0.36.0
+## v1.0.0
 
-### Changes
+The first major release of XerahS. It brings native Wayland region capture, a safer clipboard and settings core, and a long list of capture and recording fixes. v0.35.1 to v0.36.2 were never published; their changes ship here.
 
-- **`omaxerahs upload --destination` appends the name pattern**: The upload used to keep the file's name exactly, so re-uploading a changed file with the same name overwrote the object and a CDN kept serving the old copy. The name is now the file's name plus the workflow's name pattern before the extension (`page.html` becomes `page_20261125T0745_ab12cd34ef.html`; multi-part extensions such as `.tar.gz` stay whole). Add `--keep-name` for the old behavior. The JSON result reports the uploaded name in `filename` and the original in `sourceFilename`, and `omaxerahs capabilities` lists `upload.destination.name-pattern`.
+### Changes to know about
 
----
+- **Enter no longer stops a recording by default** (#336): Pressing Enter in another app used to end the recording on some Linux desktops. To get the old behavior back, turn on Settings > Screen Recording > "Stop recording with Enter".
+- **`omaxerahs upload --destination` adds the name pattern to the file name**: Uploading a changed file under the same name used to overwrite the old one, and a CDN could keep serving the old copy. `page.html` now becomes `page_20261125T0745_ab12cd34ef.html`, and multi-part extensions such as `.tar.gz` stay whole. Add `--keep-name` for the old behavior. The JSON result reports both names, in `filename` and `sourceFilename`.
+- **MCP relay needs an access token**: A self-hosted relay now refuses requests when no access token is set, instead of accepting them.
 
-## v0.35.1
+### Features
+
+- **Linux: native Wayland region capture**: On desktops with layer-shell support, such as Hyprland, the capture overlay and toasts are now real Wayland overlays that sit above panels, and they line up with fractional scaling. Other desktops fall back as before. Set `XERAHS_DISABLE_WAYLAND=1` to force X11.
+- **Linux: OmaSnap opens on the monitor you captured** (#323, @nakej-typek), and OmaSnap is updated to 1.27.0.
+- **Linux: click to copy in OmaSnap** (#325, @nakej-typek): An optional setting lets a click on the image copy it and close, while right-click or Esc throws the capture away.
+- **Image effects editor**: Effect options now have color and gradient editors and proper list controls.
+- **Hand a capture to a workflow**: `--process-image <png> <workflow-id> [x,y,w,h]` runs a workflow's after-capture tasks on an image taken by another tool, for example a GNOME Shell extension.
+- **Windows: HDR detection** (#329, @soozs1): HDR captures now check the color state Windows reports for the display before tone mapping.
+- **Display Diagnostics**: The Debug view has a new tab that reports monitors, scaling and capture details, useful in bug reports. The About window shows the Avalonia build and runtime in use.
 
 ### Fixes
 
-- **File type overrides list only uploaders that fit**: Typing an extension in Destinations > File type overrides now lists only the uploaders that can take it: `md` offers Text and File uploaders, not Image ones. `xerahscli route set` refuses an uploader that cannot take the extension and says why.
-- **Uploader names no longer repeat their category**: The overrides page and `xerahscli route` showed names such as "KovaForge Docs (File) (File)". The category is now added only when the name does not already include it.
+- **Region capture**: The selection is drawn on every monitor it crosses (#334, @kbrianps), and the X11 overlay covers KDE panels (#333, @kbrianps). On Windows the overlay follows the scale of the monitor it opens on.
+- **Windows: HDR and rotated monitors**: HDR capture requests the display awareness it needs (#327, @soozs1), and captures from a rotated monitor keep their pixel format (#328, @soozs1).
+- **Clipboard crash on Linux** (#332): Copying an image from the editor and then pasting it could crash XerahS. Each paste now gets its own copy of the image.
+- **Linux: hotkeys leaking into the focused app** (#324): A capture now waits until the hotkey is released, so the app underneath no longer sees a stuck key.
+- **Image editor**: It remembers its tool options between captures (#320, @jgharbieh), and each open editor keeps its own.
+- **Recording**: Works with FFmpeg 9, gives clearer reasons when a recording fails, treats a cancelled screen picker as a cancel, and no longer hangs when XerahS closes during a recording. Closing the video editor after a recording no longer crashes.
+- **Uploads and downloads**: Text uploads work with custom uploaders that have no file form name (#335, @leaneiro). An incomplete download is rejected and no longer replaces an existing file (#326, @Mustayot).
+- **File type overrides**: The list shows only uploaders that can take the extension, `xerahscli route set` refuses one that cannot and says why, and names no longer repeat their category.
+- **Settings and secrets**: Copying task settings no longer crashes, choices made for one capture no longer change the saved workflow, and plugin secrets survive the move to the secret store.
+- **Privacy**: OmaSnap no longer keeps its own copies of captures taken through XerahS, and a discarded capture is deleted from disk.
+- **Toasts**: Deleting a file from a toast asks first.
+- **History**: The toolbar dividers are thin lines again instead of grey squares.
+- **Silent Run on Linux**: The main window stays hidden after the editor closes or a task ends.
+
+### Internal
+
+- **Avalonia**: Desktop builds use the ShareX build of Avalonia 12.2.3-sharex.2 (based on 12.2.2), downloaded and checked by hash in CI.
+- **Checks**: CI now runs the full desktop test suite and enforces the repository rules. Vulnerable web packages were updated.
 
 ---
 
