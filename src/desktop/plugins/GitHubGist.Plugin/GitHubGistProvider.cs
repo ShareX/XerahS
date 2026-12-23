@@ -25,6 +25,7 @@
 
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using XerahS.Common;
 using XerahS.Uploaders;
 using XerahS.Uploaders.PluginSystem;
 
@@ -101,6 +102,7 @@ public class GitHubGistProvider : UploaderProviderBase, IInstanceSecretMigrator,
         if (oauthInfo != null)
         {
             bool secretsMigrated = false;
+            bool allSecretsStored = true;
 
             var clientId = oauthInfo.Value<string>("Client_ID");
             var clientSecret = oauthInfo.Value<string>("Client_Secret");
@@ -116,8 +118,16 @@ public class GitHubGistProvider : UploaderProviderBase, IInstanceSecretMigrator,
                         migratedSecretCount++;
                         secretsMigrated = true;
                     }
+                    else
+                    {
+                        allSecretsStored = false;
+                    }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    allSecretsStored = false;
+                    DebugHelper.WriteException(ex, "Failed to move GitHub Gist clientId to the secret store.");
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(clientSecret))
@@ -130,8 +140,16 @@ public class GitHubGistProvider : UploaderProviderBase, IInstanceSecretMigrator,
                         migratedSecretCount++;
                         secretsMigrated = true;
                     }
+                    else
+                    {
+                        allSecretsStored = false;
+                    }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    allSecretsStored = false;
+                    DebugHelper.WriteException(ex, "Failed to move GitHub Gist clientSecret to the secret store.");
+                }
             }
 
             if (token != null)
@@ -144,11 +162,20 @@ public class GitHubGistProvider : UploaderProviderBase, IInstanceSecretMigrator,
                         migratedSecretCount++;
                         secretsMigrated = true;
                     }
+                    else
+                    {
+                        allSecretsStored = false;
+                    }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    allSecretsStored = false;
+                    DebugHelper.WriteException(ex, "Failed to move GitHub Gist oauthToken to the secret store.");
+                }
             }
 
-            if (secretsMigrated)
+            // Keep the original block until every secret is stored, so a failed one is retried instead of lost.
+            if (secretsMigrated && allSecretsStored)
             {
                 json.Remove("OAuth2Info");
                 jsonChanged = true;

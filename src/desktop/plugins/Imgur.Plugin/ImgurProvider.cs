@@ -105,6 +105,7 @@ public class ImgurProvider : UploaderProviderBase, IUploaderExplorer, IInstanceS
         if (oauthInfo != null)
         {
             bool secretsMigrated = false;
+            bool allSecretsStored = true;
 
             var clientId = oauthInfo.Value<string>("Client_ID");
             var clientSecret = oauthInfo.Value<string>("Client_Secret");
@@ -120,8 +121,16 @@ public class ImgurProvider : UploaderProviderBase, IUploaderExplorer, IInstanceS
                         migratedSecretCount++;
                         secretsMigrated = true;
                     }
+                    else
+                    {
+                        allSecretsStored = false;
+                    }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    allSecretsStored = false;
+                    DebugHelper.WriteException(ex, "Failed to move Imgur clientSecret to the secret store.");
+                }
             }
 
             if (string.IsNullOrWhiteSpace(json.Value<string>("ClientId")) && !string.IsNullOrWhiteSpace(clientId))
@@ -140,11 +149,20 @@ public class ImgurProvider : UploaderProviderBase, IUploaderExplorer, IInstanceS
                         migratedSecretCount++;
                         secretsMigrated = true;
                     }
+                    else
+                    {
+                        allSecretsStored = false;
+                    }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    allSecretsStored = false;
+                    DebugHelper.WriteException(ex, "Failed to move Imgur oauthToken to the secret store.");
+                }
             }
 
-            if (secretsMigrated)
+            // Keep the original block until every secret is stored, so a failed one is retried instead of lost.
+            if (secretsMigrated && allSecretsStored)
             {
                 json.Remove("OAuth2Info");
                 jsonChanged = true;

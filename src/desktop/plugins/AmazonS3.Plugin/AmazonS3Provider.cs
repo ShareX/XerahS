@@ -143,7 +143,10 @@ public class AmazonS3Provider : UploaderProviderBase, IUploaderExplorer, IUpload
                     migratedSecretCount++;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                DebugHelper.WriteException(ex, "Failed to move Amazon S3 access key ID to the secret store.");
+            }
         }
 
         var secretAccessKey = json.Value<string>("SecretAccessKey");
@@ -159,7 +162,10 @@ public class AmazonS3Provider : UploaderProviderBase, IUploaderExplorer, IUpload
                     migratedSecretCount++;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                DebugHelper.WriteException(ex, "Failed to move Amazon S3 secret access key to the secret store.");
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(accessKeyId) &&
@@ -174,7 +180,10 @@ public class AmazonS3Provider : UploaderProviderBase, IUploaderExplorer, IUpload
                     S3CredentialSecrets.StoreAccessKeyCredentials(secrets, config, accessKeyId, secretAccessKey);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                DebugHelper.WriteException(ex, "Failed to move Amazon S3 access key credentials to the secret store.");
+            }
         }
 
         if (jsonChanged)

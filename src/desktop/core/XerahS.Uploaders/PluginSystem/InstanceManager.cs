@@ -82,12 +82,20 @@ public partial class InstanceManager
                     continue;
                 }
 
-                if (migrator.TryMigrateSecrets(instance.SettingsJson, secrets, out string updatedJson, out int count))
+                try
                 {
-                    instance.SettingsJson = updatedJson;
-                    updated = true;
-                    migratedInstances++;
-                    migratedSecrets += count;
+                    if (migrator.TryMigrateSecrets(instance.SettingsJson, secrets, out string updatedJson, out int count))
+                    {
+                        instance.SettingsJson = updatedJson;
+                        updated = true;
+                        migratedInstances++;
+                        migratedSecrets += count;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // One failing provider must not stop the others; its settings stay unchanged and are retried next time.
+                    DebugHelper.WriteException(ex, $"[Secrets] Migration failed for {instance.ProviderId}.");
                 }
             }
 
@@ -798,7 +806,7 @@ public partial class InstanceManager
                 throw new IOException("Failed to save destination instance configuration.", ex);
             }
 
-            // TODO: Add proper logging
+            DebugHelper.WriteException(ex, "Failed to save destination instance configuration.");
         }
     }
 
