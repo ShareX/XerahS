@@ -36,14 +36,18 @@ namespace XerahS.Tests.Editor;
 public class PersistedEditorOptionsTests
 {
     [Test]
-    public void GetPersistedImageEditorOptions_ReturnsTheStoredAnnotationOptions()
+    public void GetPersistedImageEditorOptions_GivesEachEditorItsOwnExitConfirmation()
     {
         var stored = SettingsManager.DefaultTaskSettings.CaptureSettings.RegionCaptureOptions.AnnotationOptions;
 
-        var options = ThemeService.GetPersistedImageEditorOptions(showExitConfirmation: false);
+        var imageEditor = ThemeService.GetPersistedImageEditorOptions(showExitConfirmation: true);
+        var taskEditor = ThemeService.GetPersistedImageEditorOptions(showExitConfirmation: false);
+        bool storedConfirmation = stored.ShowExitConfirmation;
+        ThemeService.StoreImageEditorOptions(taskEditor);
 
-        Assert.That(options, Is.SameAs(stored));
-        Assert.That(options.ShowExitConfirmation, Is.False);
+        Assert.That(imageEditor.ShowExitConfirmation, Is.True);
+        Assert.That(taskEditor.ShowExitConfirmation, Is.False);
+        Assert.That(stored.ShowExitConfirmation, Is.EqualTo(storedConfirmation));
     }
 
     [Test]
@@ -59,6 +63,8 @@ public class PersistedEditorOptionsTests
             first.Options.SpeechBalloonFillColor = Color.FromArgb(255, 0, 170, 0);
             first.Options.SpeechBalloonFontSize = 30;
 
+            ThemeService.StoreImageEditorOptions(first.Options);
+
             var second = new MainViewModel(ThemeService.GetPersistedImageEditorOptions());
 
             Assert.That(second.Options.SpeechBalloonFillColor, Is.EqualTo(Color.FromArgb(255, 0, 170, 0)));
@@ -68,6 +74,7 @@ public class PersistedEditorOptionsTests
         {
             options.SpeechBalloonFillColor = originalColor;
             options.SpeechBalloonFontSize = originalSize;
+            ThemeService.StoreImageEditorOptions(options);
         }
     }
 }

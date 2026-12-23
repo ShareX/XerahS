@@ -1042,7 +1042,15 @@ namespace XerahS.App
                 XerahS.UI.Services.EditorPlacement.SetNextTaskEditorMonitor(monitorRect);
                 XerahS.Common.DebugHelper.WriteLine(
                     $"Process image: {image.Width}x{image.Height} from {imagePath} with workflow '{workflow.Id}' ({workflow.Job}), monitor={monitorRect ?? "none"}");
-                await taskManager.StartTask(settings, image);
+                try
+                {
+                    await taskManager.StartTask(settings, image);
+                }
+                finally
+                {
+                    // A workflow without an editor never uses the placement; do not leave it for a later capture.
+                    XerahS.UI.Services.EditorPlacement.SetNextTaskEditorMonitor(null);
+                }
             }
             catch (XerahS.Core.Automation.AutomationException ex)
             {

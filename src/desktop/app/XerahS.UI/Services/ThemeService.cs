@@ -30,6 +30,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Newtonsoft.Json;
 using ShareX.ImageEditor.Hosting;
 using ShareX.ImageEditor.Presentation.ViewModels;
 using ShareX.ImageEditor.Presentation.Views;
@@ -59,22 +60,25 @@ namespace XerahS.UI.Services
 
         /// <summary>
         /// Editor options that remember the user's tool settings (colours, sizes, fonts...) between
-        /// editor sessions, like ShareX's AnnotationOptions in its default task settings. The editor
-        /// changes this object in place; call <see cref="PersistImageEditorOptionsAsync"/> when it
-        /// closes. Theme fields still follow the app theme.
+        /// editor sessions, like ShareX's AnnotationOptions in its default task settings. Each editor
+        /// gets its own copy, so two open editors do not change each other; pass it to
+        /// <see cref="PersistImageEditorOptionsAsync"/> when the editor closes. Theme fields still
+        /// follow the app theme.
         /// </summary>
         public static ImageEditorOptions GetPersistedImageEditorOptions(bool showExitConfirmation = true)
         {
-            ImageEditorOptions options = RegionCaptureAnnotationOptionsStore.GetEditorOptions();
+            ImageEditorOptions options = new();
+            CopyImageEditorOptions(RegionCaptureAnnotationOptionsStore.GetEditorOptions(), options);
             options.ShowExitConfirmation = showExitConfirmation;
             ApplyImageEditorThemeOptions(options, SettingsManager.Settings?.ThemeMode ?? AppThemeMode.System);
             return options;
         }
 
-        public static async Task PersistImageEditorOptionsAsync()
+        public static async Task PersistImageEditorOptionsAsync(ImageEditorOptions options)
         {
             try
             {
+                StoreImageEditorOptions(options);
                 bool saved = await RegionCaptureAnnotationOptionsStore.PersistAsync();
                 DebugHelper.WriteLine($"Editor tool options {(saved ? "saved" : "NOT saved")} to workflow settings.");
             }
@@ -82,6 +86,20 @@ namespace XerahS.UI.Services
             {
                 DebugHelper.WriteException(ex, "Failed to save editor tool options");
             }
+        }
+
+        internal static void StoreImageEditorOptions(ImageEditorOptions options)
+        {
+            ImageEditorOptions stored = RegionCaptureAnnotationOptionsStore.GetEditorOptions();
+            bool showExitConfirmation = stored.ShowExitConfirmation;
+            CopyImageEditorOptions(options, stored);
+            stored.ShowExitConfirmation = showExitConfirmation; // Set per editor window, not remembered.
+        }
+
+        private static void CopyImageEditorOptions(ImageEditorOptions source, ImageEditorOptions target)
+        {
+            var settings = new JsonSerializerSettings { ObjectCreationHandling = ObjectCreationHandling.Replace };
+            JsonConvert.PopulateObject(JsonConvert.SerializeObject(source, settings), target, settings);
         }
 
         public static void ApplyImageEditorThemeOptions(ImageEditorOptions options, AppThemeMode mode)

@@ -265,7 +265,7 @@ namespace XerahS.UI.Services
                 };
 
                 // Remember tool settings (colours, sizes, fonts) for the next editor, as ShareX does.
-                editorWindow.Closed += (_, _) => _ = ThemeService.PersistImageEditorOptionsAsync();
+                editorWindow.Closed += (_, _) => _ = ThemeService.PersistImageEditorOptionsAsync(editorOptions);
 
                 // Closing a focused editor can let the window manager map the Silent Run-hidden
                 // main window (empty, transparent); withdraw it again.
