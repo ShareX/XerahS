@@ -21,8 +21,8 @@ import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
 
-VERSION = "12.1.7-sharex.2"
-SHA256 = "eb8484ff27255a9ca2ac8d9193f50a77e57551c45faeaea6f99947cd4dc9e769"
+VERSION = "12.2.3-sharex.2"
+SHA256 = "30ba12e126d25141bf48395a2119b4b26751979962bf983ba40ab7684d55911c"
 URL = f"https://github.com/ShareX/Avalonia/releases/download/{VERSION}/sharex-avalonia-{VERSION}.zip"
 
 DESTINATION = Path(__file__).resolve().parents[1] / "nuget"
