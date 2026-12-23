@@ -17,6 +17,7 @@ project.fragment.lock.json
 packages/
 **/packages/
 *.nupkg
+build/nuget/.fetched
 
 # User-specific
 *.user

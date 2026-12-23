@@ -141,7 +141,16 @@ internal static class SkillCommand
             string linkPath = Path.Combine(skillsDirectory, SkillName);
             if (IsLinkTo(linkPath, skillDirectory))
             {
-                File.Delete(linkPath);
+                // Windows removes a link to a directory as a directory; the target stays.
+                if (OperatingSystem.IsWindows())
+                {
+                    Directory.Delete(linkPath);
+                }
+                else
+                {
+                    File.Delete(linkPath);
+                }
+
                 links.Add(new SkillLinkResult { Path = linkPath, Status = "removed" });
             }
         }

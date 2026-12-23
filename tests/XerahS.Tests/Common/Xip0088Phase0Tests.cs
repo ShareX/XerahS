@@ -137,6 +137,7 @@ public class Xip0088Phase0Tests
     }
 
     [Test]
+    [Platform("Linux")]
     public void DisplayBootstrap_WaylandSocketWithoutXWayland_IsUsable()
     {
         var result = LinuxDisplayBootstrap.Resolve(

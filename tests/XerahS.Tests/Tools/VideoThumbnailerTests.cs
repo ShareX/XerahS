@@ -295,9 +295,10 @@ public sealed class VideoThumbnailerTests
     {
         if (OperatingSystem.IsWindows())
         {
+            // "timeout" exits at once when there is no console input, as on a build server.
             return new Process
             {
-                StartInfo = new ProcessStartInfo("cmd.exe", "/c timeout /t 5 /nobreak > nul")
+                StartInfo = new ProcessStartInfo("cmd.exe", "/c ping -n 6 127.0.0.1 > nul")
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true

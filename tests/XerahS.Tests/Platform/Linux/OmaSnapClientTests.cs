@@ -360,6 +360,7 @@ public class OmaSnapArgumentsTests
     }
 
     [Test]
+    [Platform("Linux")]
     public void Locator_PrefersOverrideThenEnvThenBundledThenPackagedThenPath()
     {
         var env = new Dictionary<string, string?>
@@ -378,6 +379,7 @@ public class OmaSnapArgumentsTests
     }
 
     [Test]
+    [Platform("Linux")]
     public void RuntimeFolder_UsesXdgRuntimeDirOrPrivateTmp()
     {
         Assert.That(OmaSnapRuntimeFolder.Resolve(k => k == "XDG_RUNTIME_DIR" ? "/run/user/1000" : null, () => "1000"),

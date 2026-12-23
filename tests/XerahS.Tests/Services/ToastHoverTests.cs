@@ -140,7 +140,9 @@ public class ToastHoverTests
         });
     }
 
+    // The constructor picks the closing style, so this can only run where deferred close is the default.
     [AvaloniaTest]
+    [Platform("Linux")]
     public async Task Linux_HoverAfterDurationElapsed_KeepsToastOpen_ThenClosesAfterLeave()
     {
         // Duration 0 means the duration has already elapsed when the toast is created.
