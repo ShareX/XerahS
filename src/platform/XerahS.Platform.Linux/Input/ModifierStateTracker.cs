@@ -76,6 +76,17 @@ internal sealed class ModifierStateTracker
         }
     }
 
+    /// <summary>Returns a snapshot of the currently held modifier evdev key codes.</summary>
+    public IReadOnlyCollection<ushort> GetPressedCodes()
+    {
+        lock (_lock)
+        {
+            return _pressedModifierCodes.Count == 0
+                ? Array.Empty<ushort>()
+                : _pressedModifierCodes.ToArray();
+        }
+    }
+
     /// <summary>The currently active modifier flags derived from pressed modifier keys.</summary>
     public KeyModifiers CurrentModifiers
     {

@@ -161,4 +161,89 @@ public class EvdevHotkeyTests
         Assert.That(matcher.TryMatch(hotkey, 30, KeyModifiers.None, 1000), Is.False);
         Assert.That(matcher.TryMatch(hotkey, 99, KeyModifiers.None, 1000), Is.True);
     }
+
+    [Test]
+    public void ModifierStateTracker_GetPressedCodes_TracksHeldModifiers()
+    {
+        var tracker = new ModifierStateTracker();
+        tracker.OnKeyDown(InputEventCodes.KEY_LEFTALT);
+        tracker.OnKeyDown(InputEventCodes.KEY_RIGHTSHIFT);
+
+        Assert.That(tracker.GetPressedCodes(), Is.EquivalentTo(new ushort[]
+        {
+            InputEventCodes.KEY_LEFTALT,
+            InputEventCodes.KEY_RIGHTSHIFT
+        }));
+
+        tracker.OnKeyUp(InputEventCodes.KEY_LEFTALT);
+        Assert.That(tracker.GetPressedCodes(), Is.EqualTo(new ushort[] { InputEventCodes.KEY_RIGHTSHIFT }));
+
+        tracker.Clear();
+        Assert.That(tracker.GetPressedCodes(), Is.Empty);
+    }
+
+    [Test]
+    public void EvdevHotkeyReleaseGate_FiresOnlyAfterTriggerAndModifiersAreReleased()
+    {
+        var fired = new List<HotkeyInfo>();
+        using var gate = new EvdevHotkeyReleaseGate(h => fired.Add(h), releaseTimeoutMs: 5000);
+        var hotkey = new HotkeyInfo(Key.S, KeyModifiers.Alt) { Id = 7 };
+
+        // Alt+S pressed: neither released yet.
+        gate.Schedule(hotkey, 31, [InputEventCodes.KEY_LEFTALT]);
+        Assert.That(fired, Is.Empty);
+        Assert.That(gate.PendingCount, Is.EqualTo(1));
+
+        // Unrelated key-up does not release the gate.
+        gate.OnKeyUp(17); // W
+        Assert.That(fired, Is.Empty);
+
+        // S released while Alt is still held: still waiting.
+        gate.OnKeyUp(31);
+        Assert.That(fired, Is.Empty);
+
+        // Alt released: fires immediately.
+        gate.OnKeyUp(InputEventCodes.KEY_LEFTALT);
+        Assert.That(fired, Has.Count.EqualTo(1));
+        Assert.That(fired[0].Id, Is.EqualTo(7));
+        Assert.That(gate.PendingCount, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void EvdevHotkeyReleaseGate_FiresWhenBoundedTimeoutExpires()
+    {
+        using var dispatched = new ManualResetEventSlim(false);
+        HotkeyInfo? fired = null;
+        using var gate = new EvdevHotkeyReleaseGate(h =>
+        {
+            fired = h;
+            dispatched.Set();
+        }, releaseTimeoutMs: 60);
+
+        var hotkey = new HotkeyInfo(Key.S, KeyModifiers.Alt) { Id = 9 };
+        gate.Schedule(hotkey, 31, [InputEventCodes.KEY_LEFTALT]);
+
+        Assert.That(dispatched.Wait(TimeSpan.FromSeconds(2)), Is.True);
+        Assert.That(fired?.Id, Is.EqualTo(9));
+        Assert.That(gate.PendingCount, Is.EqualTo(0));
+
+        // Late key-ups after timeout must not fire a second time.
+        gate.OnKeyUp(31);
+        gate.OnKeyUp(InputEventCodes.KEY_LEFTALT);
+        Assert.That(gate.PendingCount, Is.EqualTo(0));
+    }
+
+    [Test]
+    public void EvdevHotkeyReleaseGate_ClearCancelsPendingWithoutFiring()
+    {
+        int count = 0;
+        using var gate = new EvdevHotkeyReleaseGate(_ => Interlocked.Increment(ref count), releaseTimeoutMs: 50);
+        gate.Schedule(new HotkeyInfo(Key.PrintScreen) { Id = 3 }, InputEventCodes.KEY_SYSRQ, []);
+
+        gate.Clear();
+        Thread.Sleep(100);
+
+        Assert.That(count, Is.EqualTo(0));
+        Assert.That(gate.PendingCount, Is.EqualTo(0));
+    }
 }

@@ -17,6 +17,37 @@ This means hotkey ownership is decided by XerahS, not by the compositor, which
 removes the portal failure modes (app-ID mismatch, window-handle race conditions,
 PrintScreen mapping issues, etc.).
 
+## Preventing stuck keys in the focused application
+
+Because evdev reads `/dev/input/event*` passively without grabbing the keyboard
+device, the compositor still delivers the hotkey press to whichever window has
+focus. If a capture overlay takes keyboard focus while those keys are still held
+down, the focused application receives the key-down without the matching key-up
+and can treat the key as stuck down (noticeable in games and canvas apps).
+
+- **Release wait (automatic):** when a hotkey matches over evdev, XerahS waits
+  for the hotkey's trigger key and held modifiers to be released (bounded to
+  1 second) before dispatching the workflow, so the focused application receives
+  the key-up events before any selector overlay maps.
+- **Consuming the hotkey on Hyprland (optional):** if you also want to prevent
+  the focused application from seeing the key press at all, without enabling
+  `LinuxHyprlandKeybindings` to edit your Hyprland config automatically, add a
+  consuming no-op bind for each XerahS hotkey in your own Hyprland config.
+  Hyprland swallows the key before it reaches the focused window, while XerahS
+  still sees the raw event via evdev:
+
+  ```lua
+  -- Hyprland Lua config (~/.config/hypr/bindings.lua or hyprland.lua):
+  hl.bind("ALT + S", hl.dsp.no_op())
+  -- Or by XKB keycode (evdev key code + 8):
+  hl.bind("ALT + code:39", hl.dsp.no_op())
+  ```
+
+  ```ini
+  # Standard hyprland.conf:
+  bind = ALT, S, exec, true
+  ```
+
 ## Backend selection
 
 At startup XerahS chooses a hotkey backend in this order:

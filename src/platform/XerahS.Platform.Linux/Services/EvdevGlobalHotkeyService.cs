@@ -49,6 +49,7 @@ public sealed class EvdevGlobalHotkeyService : IHotkeyService
     private readonly Lock _registrationLock = new();
     private readonly ModifierStateTracker _modifierTracker = new();
     private readonly EvdevHotkeyMatcher _matcher = new();
+    private readonly EvdevHotkeyReleaseGate _releaseGate;
     private readonly List<EvdevReader> _readers = new();
     private readonly Lock _readerLock = new();
     private ushort _nextId = 1;
@@ -81,6 +82,7 @@ public sealed class EvdevGlobalHotkeyService : IHotkeyService
 
     public EvdevGlobalHotkeyService()
     {
+        _releaseGate = new EvdevHotkeyReleaseGate(DispatchHotkey);
         StartListening();
     }
 
@@ -145,6 +147,7 @@ public sealed class EvdevGlobalHotkeyService : IHotkeyService
         }
 
         _modifierTracker.Clear();
+        _releaseGate.Clear();
     }
 
     private void OnEvdevEvent(EvdevReader reader, EvdevNative.InputEvent ev)
@@ -166,8 +169,15 @@ public sealed class EvdevGlobalHotkeyService : IHotkeyService
             else if (ev.Value == 0)
             {
                 _modifierTracker.OnKeyUp(code);
+                _releaseGate.OnKeyUp(code);
             }
 
+            return;
+        }
+
+        if (ev.Value == 0)
+        {
+            _releaseGate.OnKeyUp(code);
             return;
         }
 
@@ -182,6 +192,7 @@ public sealed class EvdevGlobalHotkeyService : IHotkeyService
         }
 
         var currentModifiers = _modifierTracker.CurrentModifiers;
+        var pressedModifierCodes = _modifierTracker.GetPressedCodes();
         long now = Environment.TickCount64;
 
         HotkeyInfo? matched = null;
@@ -198,6 +209,16 @@ public sealed class EvdevGlobalHotkeyService : IHotkeyService
         }
 
         if (matched == null)
+        {
+            return;
+        }
+
+        _releaseGate.Schedule(matched, code, pressedModifierCodes);
+    }
+
+    private void DispatchHotkey(HotkeyInfo matched)
+    {
+        if (_disposed || IsSuspended)
         {
             return;
         }
@@ -325,6 +346,7 @@ public sealed class EvdevGlobalHotkeyService : IHotkeyService
         }
 
         _matcher.ResetDebounce();
+        _releaseGate.Clear();
     }
 
     public bool IsRegistered(HotkeyInfo hotkeyInfo)
@@ -359,6 +381,7 @@ public sealed class EvdevGlobalHotkeyService : IHotkeyService
         }
 
         _disposed = true;
+        _releaseGate.Dispose();
         StopListening();
         GC.SuppressFinalize(this);
     }
