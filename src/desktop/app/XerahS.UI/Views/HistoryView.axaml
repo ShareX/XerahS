@@ -36,7 +36,7 @@
                             IsEnabled="{Binding !IsLoading}"
                             AutomationProperties.Name="Clear History Search"/>
 
-                    <Separator Classes="vertical" Height="20"/>
+                    <Separator Classes="ToolbarSeparator"/>
 
                     <Button Content="Refresh" Command="{Binding RefreshHistoryCommand}" 
                             IsEnabled="{Binding !IsLoading}"
@@ -67,7 +67,7 @@
                         </StackPanel>
                     </Button>
                     
-                    <Separator Classes="vertical" Height="20"/>
+                    <Separator Classes="ToolbarSeparator"/>
 
                     <TextBlock Text="{Binding HistoryItems.Count, StringFormat='{}{0} items'}" 
                                VerticalAlignment="Center" 
