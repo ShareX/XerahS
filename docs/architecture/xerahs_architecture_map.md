@@ -237,7 +237,7 @@ XerahS is a cross-platform screen capture and upload application built on Avalon
 
 ### 4.3 Security & Encryption
 - **DPAPI Encryption**: Used for sensitive uploader credentials (Windows-only)
-- **File**: [Encryption.cs](../../src/desktop/core/XerahS.Common/Encryption.cs)
+- **File**: [DPAPI.cs](../../src/desktop/core/XerahS.Common/Cryptographic/DPAPI.cs)
 - **Fallback**: Plain JSON on non-Windows platforms (future: cross-platform encryption)
 
 ---

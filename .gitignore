@@ -37,7 +37,6 @@ packages/
 # OS
 .DS_Store
 Thumbs.db
-src/ShareX.Avalonia.UI/build_log.txt
 
 # Debug logs
 debug/
@@ -102,11 +101,10 @@ build_log.txt
 /build/linux/aur/xerahs-git/.BUILDINFO
 /build/linux/aur/xerahs-git/.MTREE
 
-# Local iOS bundle id override files
-src/XerahS.Mobile.iOS/Main.BundleId.plist
-src/XerahS.Mobile.iOS.ShareExtension/ShareExtension.BundleId.plist
 .claude/settings.local.json
-.claude/settings.local.json
+
+# Python caches
+__pycache__/
 /temp_debug_logs
 
 # Kotlin / Android / Gradle (e.g. src/XerahS.Mobile.Kt)
