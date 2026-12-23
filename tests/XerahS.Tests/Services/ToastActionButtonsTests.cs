@@ -81,4 +81,26 @@ public class ToastActionButtonsTests
             ToastClickAction.Upload
         }));
     }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task DeleteFile_OnlyDeletesAfterConfirmation(bool confirmed)
+    {
+        string filePath = Path.GetTempFileName();
+        try
+        {
+            using var viewModel = new ToastViewModel(new ToastConfig { FilePath = filePath, AutoHide = false })
+            {
+                ConfirmDeleteAsync = _ => Task.FromResult(confirmed)
+            };
+
+            await viewModel.DeleteFileAsync();
+
+            Assert.That(File.Exists(filePath), Is.EqualTo(!confirmed));
+        }
+        finally
+        {
+            File.Delete(filePath);
+        }
+    }
 }

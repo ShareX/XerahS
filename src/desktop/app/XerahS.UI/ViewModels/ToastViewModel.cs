@@ -25,6 +25,8 @@
 
 using System.Diagnostics;
 using System.Windows.Input;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -37,6 +39,7 @@ using XerahS.Core;
 using XerahS.Core.Managers;
 using XerahS.History;
 using XerahS.Platform.Abstractions;
+using XerahS.UI.Services;
 
 namespace XerahS.UI.ViewModels;
 
@@ -292,7 +295,7 @@ public partial class ToastViewModel : ObservableObject, IDisposable
         UnpublishCommand = _historyViewModel != null && _historyItem != null
             ? new AsyncRelayCommand(() => _historyViewModel.UnpublishItemCommand.ExecuteAsync(_historyItem))
             : new AsyncRelayCommand(DisabledCloudActionAsync, () => false);
-        DeleteItemCommand = new RelayCommand(DeleteFile);
+        DeleteItemCommand = new AsyncRelayCommand(DeleteFileAsync);
 
         ActionButtonSize = Math.Clamp(config.ActionButtonSize, 16, 128);
         ActionButtons = CreateActionButtons(config);
@@ -698,7 +701,7 @@ public partial class ToastViewModel : ObservableObject, IDisposable
                 break;
 
             case ToastClickAction.DeleteFile:
-                DeleteFile();
+                _ = DeleteFileAsync();
                 break;
 
             case ToastClickAction.CloseNotification:
@@ -963,13 +966,38 @@ public partial class ToastViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void DeleteFile()
+    /// <summary>Asks before the toast deletes a file; tests replace it.</summary>
+    internal Func<string, Task<bool>> ConfirmDeleteAsync { get; set; } = ShowDeleteConfirmationAsync;
+
+    private static async Task<bool> ShowDeleteConfirmationAsync(string filePath)
+    {
+        var mainWindow = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        bool wasHidden = mainWindow is { IsVisible: false };
+
+        bool confirmed = await new AvaloniaDialogServiceAdapter().ShowConfirmationAsync(
+            "Delete file",
+            $"Delete '{Path.GetFileName(filePath)}' from this computer?\n\nThis cannot be undone.");
+
+        // The dialog lives in the main window. Put it back in the tray if that is where it was.
+        if (wasHidden)
+        {
+            mainWindow!.Hide();
+        }
+
+        return confirmed;
+    }
+
+    internal async Task DeleteFileAsync()
     {
         if (!string.IsNullOrEmpty(_config.FilePath) && File.Exists(_config.FilePath))
         {
             try
             {
-                // TODO: Add confirmation dialog
+                if (!await ConfirmDeleteAsync(_config.FilePath))
+                {
+                    return;
+                }
+
                 File.Delete(_config.FilePath);
                 DebugHelper.WriteLine($"Deleted file: {_config.FilePath}");
             }
