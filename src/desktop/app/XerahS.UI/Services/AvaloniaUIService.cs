@@ -271,6 +271,13 @@ namespace XerahS.UI.Services
                 // main window (empty, transparent); withdraw it again.
                 editorWindow.Closed += (_, _) => Helpers.SilentRunMainWindowGuard.ScheduleCheck("editor closed");
 
+                // External capture front ends (--process-image) open the task editor full screen
+                // on the monitor the capture came from.
+                if (taskMode && !privacyReview)
+                {
+                    EditorPlacement.TryApplyToTaskEditor(editorWindow);
+                }
+
                 // Show the window
                 editorWindow.Show();
             });
