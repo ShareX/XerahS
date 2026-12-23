@@ -26,7 +26,7 @@ optdepends=(
     'tesseract: OCR in the OmaSnap editor'
     'tesseract-data-eng: English OCR data for the OmaSnap editor'
 )
-makedepends=('git' 'dotnet-sdk>=10.0' 'python' 'cmake' 'ninja' 'pkgconf' 'qt6-base' 'layer-shell-qt' 'wayland-protocols' 'libdeflate')
+makedepends=('git' 'dotnet-sdk>=11.0' 'python' 'cmake' 'ninja' 'pkgconf' 'qt6-base' 'layer-shell-qt' 'wayland-protocols' 'libdeflate')
 options=('!strip' '!debug')
 
 # Normal AUR builds fetch the public fork. The local packaging helper can explicitly
@@ -78,6 +78,8 @@ prepare() {
     fi
     git "${transport[@]}" submodule update --init --recursive --checkout
 
+    # The Avalonia packages come from the ShareX fork, not from nuget.org.
+    python build/ci/fetch_avalonia_packages.py
 }
 
 build() {

@@ -152,6 +152,12 @@ generate_nuget_sources() {
     https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/dotnet/flatpak-dotnet-generator.py \
     -o "$generator_path"
 
+  # The Avalonia packages come from the ShareX fork, not from nuget.org: put them in the
+  # snapshot for the restores below, and list their archive as one offline source.
+  python3 "$snapshot_dir/build/ci/fetch_avalonia_packages.py"
+  python3 "$snapshot_dir/build/ci/fetch_avalonia_packages.py" --flatpak-source nuget-sources \
+    > "$snapshot_dir/.flathub-tools/avalonia-source.json"
+
   echo "Generating NuGet dependency sources for Linux publish projects..."
   for runtime in linux-x64 linux-arm64; do
     for os_value in Unix Linux; do
@@ -159,8 +165,8 @@ generate_nuget_sources() {
       (
         cd "$snapshot_dir"
         python3 "$generator_path" \
-          --dotnet 10 \
-          --freedesktop 25.08 \
+          --dotnet 11 \
+          --freedesktop 26.08 \
           --runtime "$runtime" \
           --destdir nuget-sources \
           "$partial_file" \
@@ -188,8 +194,8 @@ generate_nuget_sources() {
       (
         cd "$snapshot_dir"
         python3 "$generator_path" \
-          --dotnet 10 \
-          --freedesktop 25.08 \
+          --dotnet 11 \
+          --freedesktop 26.08 \
           --runtime "$runtime" \
           --destdir nuget-sources \
           "$partial_file" \
@@ -214,8 +220,8 @@ generate_nuget_sources() {
     (
       cd "$snapshot_dir"
       python3 "$generator_path" \
-        --dotnet 10 \
-        --freedesktop 25.08 \
+        --dotnet 11 \
+        --freedesktop 26.08 \
         --runtime "$runtime" \
         --destdir nuget-sources \
         "$partial_file" \
@@ -240,8 +246,8 @@ generate_nuget_sources() {
       (
         cd "$snapshot_dir"
         python3 "$generator_path" \
-          --dotnet 10 \
-          --freedesktop 25.08 \
+          --dotnet 11 \
+          --freedesktop 26.08 \
           --runtime "$runtime" \
           --destdir nuget-sources \
           "$partial_file" \
@@ -263,16 +269,21 @@ generate_nuget_sources() {
     done
   done
 
-  python3 - "$output_file" "$partial_dir"/*.json <<'PY'
+  python3 - "$output_file" "$snapshot_dir/.flathub-tools/avalonia-source.json" "$partial_dir"/*.json <<'PY'
 import json
 import sys
 
 output = sys.argv[1]
+with open(sys.argv[2], encoding="utf-8") as handle:
+    avalonia_source = json.load(handle)
 entries = {}
 
-for path in sys.argv[2:]:
+for path in sys.argv[3:]:
     with open(path, encoding="utf-8") as handle:
         for item in json.load(handle):
+            # The generator gives every package a nuget.org URL; the fork's are in the archive.
+            if "-sharex." in item.get("dest-filename", ""):
+                continue
             key = (
                 item.get("type"),
                 item.get("url"),
@@ -282,13 +293,13 @@ for path in sys.argv[2:]:
             )
             entries[key] = item
 
-merged = sorted(entries.values(), key=lambda item: item.get("dest-filename", ""))
+merged = [avalonia_source, *sorted(entries.values(), key=lambda item: item.get("dest-filename", ""))]
 with open(output, "w", encoding="utf-8") as handle:
     json.dump(merged, handle, indent=4)
 PY
 
   source_count="$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1], encoding="utf-8"))))' "$output_file")"
-  if [[ "$source_count" == "0" ]]; then
+  if (( source_count < 2 )); then
     echo "Error: NuGet dependency source generation produced zero entries." >&2
     exit 1
   fi
@@ -404,11 +415,11 @@ fi
 cat > "$OUTPUT_PATH" <<EOF
 app-id: com.xerahs.XerahS
 runtime: org.freedesktop.Platform
-runtime-version: '25.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 command: xerahs
 sdk-extensions:
-  - org.freedesktop.Sdk.Extension.dotnet10
+  - org.freedesktop.Sdk.Extension.dotnet11
 
 finish-args:
   # Display. Wayland native socket first so the XDG GlobalShortcuts portal
@@ -434,8 +445,8 @@ modules:
         DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
         DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
         NUGET_PACKAGES: /run/build/xerahs/.nuget/packages
-        PATH: /usr/lib/sdk/dotnet10/bin:/app/bin:/usr/bin
-        XERAHS_DOTNET_RESTORE_SOURCES: /run/build/xerahs/nuget-sources;/usr/lib/sdk/dotnet10/nuget/packages
+        PATH: /usr/lib/sdk/dotnet11/bin:/app/bin:/usr/bin
+        XERAHS_DOTNET_RESTORE_SOURCES: /run/build/xerahs/nuget-sources;/usr/lib/sdk/dotnet11/nuget/packages
         XERAHS_PLUGIN_JOBS: '2'
     build-commands:
       - |
@@ -450,7 +461,7 @@ modules:
           <packageSources>
             <clear />
             <add key="flathub-generated" value="/run/build/xerahs/nuget-sources" />
-            <add key="freedesktop-dotnet-sdk" value="/usr/lib/sdk/dotnet10/nuget/packages" />
+            <add key="freedesktop-dotnet-sdk" value="/usr/lib/sdk/dotnet11/nuget/packages" />
           </packageSources>
         </configuration>
         NUGETCONFIG

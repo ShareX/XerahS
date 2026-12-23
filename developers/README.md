@@ -25,8 +25,8 @@ git submodule update --init --recursive
 After cloning with submodules:
 ```bash
 cd XerahS
-dotnet restore
-dotnet build
+python3 build/ci/fetch_avalonia_packages.py  # ShareX build of Avalonia, not on nuget.org
+dotnet build src/desktop/XerahS.sln
 ```
 
 ### Updating Submodules
@@ -347,6 +347,7 @@ ls -l libscreencapturekit_bridge.dylib
 ### Build the Solution
 ```bash
 cd XerahS
+python3 build/ci/fetch_avalonia_packages.py
 dotnet build src/desktop/XerahS.sln
 ```
 

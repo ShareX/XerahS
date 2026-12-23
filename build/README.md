@@ -9,6 +9,8 @@ This document describes the build system structure and how builds work for each 
 ```
 build/
 ├── README.md                          # This file
+├── ci/                                # CI checks and fetch_avalonia_packages.py
+├── nuget/                             # ShareX Avalonia packages (downloaded, see its README)
 ├── windows/                           # Windows build scripts
 │   ├── package-windows.ps1           # Main PowerShell build script
 │   ├── XerahS-setup.iss              # Inno Setup installer script

@@ -191,13 +191,17 @@ git submodule update --init --recursive
 On Windows, the fastest verified first-run path is:
 ```powershell
 .\init-submodules.ps1
+python build/ci/fetch_avalonia_packages.py
 dotnet build src/desktop/XerahS.sln -m:1 -p:nodeReuse=false -p:UseSharedCompilation=false
 ```
 
 If you skip submodule initialization and run `dotnet build src/desktop/XerahS.sln` immediately after a plain `git clone`, the build fails with `MSB3202` because `ShareX.ImageEditor` and `Omacut` are checked out as Git submodules.
 
+`fetch_avalonia_packages.py` downloads the ShareX build of Avalonia, which is not on nuget.org. Run it once, and again when its version changes. Without it, restore fails with `NU1102`. On Linux and macOS, use `python3`.
+
 ### Prerequisites
 - [.NET 11.0 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
+- Python 3, for the Avalonia package download
 - FFmpeg (`ffmpeg` and `ffprobe`) for recording and the video editor. XerahS can download it for you.
 
 ## 🛠️ Developer Information

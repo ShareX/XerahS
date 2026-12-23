@@ -65,8 +65,8 @@ Flathub submission must be human-led. Do not use an AI tool or agent to open the
 ## Human PR Draft Notes
 
 - App ID: `com.xerahs.XerahS`
-- Runtime: `org.freedesktop.Platform//25.08`
-- SDK extensions: `org.freedesktop.Sdk.Extension.dotnet10`, `org.freedesktop.Sdk.Extension.node24`
+- Runtime: `org.freedesktop.Platform//26.08`
+- SDK extensions: `org.freedesktop.Sdk.Extension.dotnet11`, `org.freedesktop.Sdk.Extension.node24`
 - Source model: tag-pinned `ShareX/XerahS` plus pinned `ShareX.ImageEditor` and `ShareX.VideoEditor` submodule commits.
 - Offline dependencies: generated npm and NuGet source entries are included under `generated-sources/`.
 - Expected local repo lint findings before Flathub media mirroring: `appstream-external-screenshot-url`, `appstream-screenshots-not-mirrored-in-ostree`.

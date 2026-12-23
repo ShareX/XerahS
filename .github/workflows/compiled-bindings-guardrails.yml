@@ -33,6 +33,9 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      - name: Download the ShareX Avalonia packages
+        run: python3 build/ci/fetch_avalonia_packages.py
+
       - name: Verify template typing guardrail
         env:
           EVENT_NAME: ${{ github.event_name }}

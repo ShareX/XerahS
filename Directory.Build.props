@@ -14,6 +14,10 @@
     <!-- Workaround for Fedora .NET package missing prune data -->
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
   </PropertyGroup>
+  <!-- Packages packed locally from a ShareX/Avalonia clone next to this repository. -->
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)../Avalonia/artifacts/nuget')">
+    <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(MSBuildThisFileDirectory)../Avalonia/artifacts/nuget</RestoreAdditionalProjectSources>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
     <CrossCompile>true</CrossCompile>
   </PropertyGroup>

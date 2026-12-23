@@ -77,7 +77,7 @@ Step 6 performs:
 Optional Step 8 performs:
 - Runs `.ai/skills/publish-release/scripts/prepare-flathub-source-build.sh --tag vX.Y.Z --repo owner/name --lint`.
 - Generates `dist/flathub/com.xerahs.XerahS.yml` from the GitHub release tag plus pinned `ShareX.ImageEditor` and `Omacut` submodule commits.
-- Adds the Freedesktop SDK `dotnet10` and `node24` extensions needed to run the Linux publish script inside the Flatpak build sandbox.
+- Adds the Freedesktop SDK `dotnet11` and `node24` extensions needed to run the Linux publish script inside the Flatpak build sandbox.
 - Verifies the generated manifest does not use local `dist/xerahs-flatpak-staging` sources.
 - Flags missing offline NuGet/.NET dependency source artifacts. A release is not Flathub-ready until the generated dependency sources are present and a network-disabled Flatpak source build passes. The video editor is native .NET (Omacut), so there are no npm sources.
 - Keeps this as a pre-release validation path. Do not mark a release stable for Flathub until the source-build manifest, dependency sources, manifest lint, repo lint, and manual smoke tests pass.

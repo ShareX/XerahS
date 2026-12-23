@@ -184,7 +184,7 @@ Then in a browser:
    - App ID: com.xerahs.XerahS
    - Source: https://github.com/ShareX/XerahS (tag v0.24.17)
    - License: GPL-3.0-or-later
-   - Runtime: org.freedesktop.Platform//25.08
+   - Runtime: org.freedesktop.Platform//26.08
    - Manifest build: source-build with offline-generated npm + NuGet
      dependency sources (committed under generated-sources/)
 
@@ -228,7 +228,7 @@ The `bot, build` line at the end of the description comments `bot, build` to tri
 ## What to do if a step fails
 
 - **Prep script fails on npm sources**: see the fix at the top of `.ai/skills/publish-release/scripts/prepare-flathub-source-build.sh` for the absolute-path patch. Re-run after fixing.
-- **Prep script fails on NuGet sources with "not installed"**: install the missing `org.freedesktop.Sdk.Extension.dotnet10//25.08` and `org.freedesktop.Sdk.Extension.node24//25.08` via `flatpak install flathub ...`.
+- **Prep script fails on NuGet sources with "not installed"**: install the missing `org.freedesktop.Sdk.Extension.dotnet11//26.08` and `org.freedesktop.Sdk.Extension.node24//26.08` via `flatpak install flathub ...`.
 - **`flatpak-builder` build stalls**: per AGENTS.md §2, stop, clear locks, prefer `-m:1`, kill stale `dotnet` processes, retry.
 - **Linter flags `--own-name=org.kde.*`**: that is the local VM manifest, not the source-build candidate. The source-build manifest already drops it. Make sure you are linting the right file.
 - **Linter flags `appstream-screenshots-not-mirrored-in-ostree` locally**: expected until Flathub mirrors the screenshots. Ignore for local runs; Flathub CI will pass this once the screenshots are uploaded.

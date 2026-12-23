@@ -1,4 +1,4 @@
-name: Native Recording
+name: Desktop Build and Tests
 
 on:
   pull_request:
@@ -8,6 +8,8 @@ on:
       - 'src/platform/**'
       - 'tests/**'
       - 'Directory.*.props'
+      - 'NuGet.config'
+      - 'build/ci/fetch_avalonia_packages.py'
       - 'ShareX.ImageEditor'
       - 'Omacut'
       - '.github/workflows/native-recording.yml'
@@ -18,6 +20,8 @@ on:
       - 'src/platform/**'
       - 'tests/**'
       - 'Directory.*.props'
+      - 'NuGet.config'
+      - 'build/ci/fetch_avalonia_packages.py'
       - 'ShareX.ImageEditor'
       - 'Omacut'
       - '.github/workflows/native-recording.yml'
@@ -57,7 +61,10 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
+      - name: Download the ShareX Avalonia packages
+        run: python build/ci/fetch_avalonia_packages.py
       - name: Build desktop solution with warnings as errors
+        id: build
         run: dotnet build src/desktop/XerahS.sln -c Release -m:1 -p:UseSharedCompilation=false
       - name: Compile native Windows recorder for the target architecture
         if: runner.os == 'Windows'
@@ -86,10 +93,15 @@ jobs:
           if total == 0 or passed != total:
               raise SystemExit(f"Recording tests must execute and all pass: {passed}/{total} passed.")
           print(f"Verified {passed} executed, passing recording tests.")
-      - name: Upload recording test results
+      - name: Run all desktop tests
+        if: always() && matrix.run_tests && steps.build.outcome == 'success'
+        run: >-
+          dotnet test src/desktop/XerahS.sln -c Release --no-build
+          --logger trx --results-directory artifacts/test-results
+      - name: Upload test results
         if: always() && matrix.run_tests
         uses: actions/upload-artifact@v7
         with:
-          name: recording-tests-${{ matrix.rid }}
+          name: desktop-tests-${{ matrix.rid }}
           path: artifacts/test-results/*.trx
           if-no-files-found: ignore

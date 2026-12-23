@@ -71,6 +71,9 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      - name: Download the ShareX Avalonia packages
+        run: python build/ci/fetch_avalonia_packages.py
+
       - name: Install Inno Setup
         shell: pwsh
         run: |
@@ -152,6 +155,9 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
+
+      - name: Download the ShareX Avalonia packages
+        run: python3 build/ci/fetch_avalonia_packages.py
 
       # With these repository secrets the app is signed with Developer ID (hardened runtime) and the
       # app and DMG are notarized and stapled: MACOS_CERTIFICATE (Developer ID Application .p12,
@@ -312,6 +318,9 @@ jobs:
         with:
           dotnet-version: 11.0.x
 
+      - name: Download the ShareX Avalonia packages
+        run: python3 build/ci/fetch_avalonia_packages.py
+
       - name: Install Linux packaging tools
         shell: bash
         run: |
@@ -441,6 +450,9 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
+
+      - name: Download the ShareX Avalonia packages
+        run: python3 build/ci/fetch_avalonia_packages.py
 
       - name: Install Flatpak & flatpak-builder
         shell: bash

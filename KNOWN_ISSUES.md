@@ -27,7 +27,7 @@
 - **Action buttons (XIP0079 P2, v0.23.129):** After-upload toasts support portal `buttons` + `ActionInvoked` and `notify-send --action` fallback. Sandboxed Flatpak builds use the portal path only.
 
 ### Flathub source build
-- **Blocked on a .NET 11 SDK extension:** XerahS targets `net11.0`, but `.ai/skills/publish-release/scripts/prepare-flathub-source-build.sh` still builds with `org.freedesktop.Sdk.Extension.dotnet10`, and no `dotnet11` extension exists on Flathub yet. The Flathub source build cannot succeed until one is published. The CI Flatpak job is unaffected because it repackages a prebuilt self-contained publish made with .NET 11.
+- **Not re-tested on .NET 11:** `.ai/skills/publish-release/scripts/prepare-flathub-source-build.sh` now uses the Freedesktop 26.08 runtime with the `dotnet11` and `node24` SDK extensions, but the full source build has not been run with them yet. The CI Flatpak job is separate: it repackages a prebuilt self-contained publish.
 
 ## macOS
 
