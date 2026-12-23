@@ -5,29 +5,32 @@ const MANIFEST_PATH = "/.well-known/mcp/manifest.json";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+  "Access-Control-Allow-Headers":
+    "Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
 const MCP_MANIFEST = {
   name: "xerahs",
   version: "0.22.0",
-  description: "XerahS MCP server for capture, annotation, upload, history, workflows, and safe settings access.",
+  description:
+    "XerahS MCP server for capture, annotation, upload, history, workflows, and safe settings access.",
   endpoint: "https://mcp.xerahs.com/mcp/",
   endpoint_events: "https://mcp.xerahs.com/mcp/events/",
   authentication: {
     type: "bearer",
-    description: "API key from XerahS settings (Settings -> Integration -> MCP API Key)"
+    description:
+      "API key from XerahS settings (Settings -> Integration -> MCP API Key)",
   },
   documentation_url: "https://xerahs.com/features/mcp-server.html",
   capabilities: {
     tools: {},
     resources: {},
-    prompts: {}
-  }
+    prompts: {},
+  },
 };
 
-export default {
+const mcpProxyWorker = {
   async fetch(request, env) {
     const url = new URL(request.url);
 
@@ -38,7 +41,7 @@ export default {
     if (request.method === "OPTIONS" && isHandledPath(url.pathname)) {
       return new Response(null, {
         status: 204,
-        headers: CORS_HEADERS
+        headers: CORS_HEADERS,
       });
     }
 
@@ -46,8 +49,8 @@ export default {
       return withCors(
         jsonResponse(200, {
           status: "ok",
-          server: "xerahs-mcp-worker"
-        })
+          server: "xerahs-mcp-worker",
+        }),
       );
     }
 
@@ -62,9 +65,10 @@ export default {
       return withCors(
         jsonResponse(503, {
           error: "MCP backend is not configured",
-          detail: "mcp.xerahs.com has no XerahS desktop attached. Run the MCP server locally over stdio: xerahs-mcp --mcp",
-          documentation_url: "https://xerahs.com/features/mcp-server.html"
-        })
+          detail:
+            "mcp.xerahs.com has no XerahS desktop attached. Run the MCP server locally over stdio: xerahs-mcp --mcp",
+          documentation_url: "https://xerahs.com/features/mcp-server.html",
+        }),
       );
     }
 
@@ -73,16 +77,24 @@ export default {
       return withCors(authError);
     }
 
-    const upstreamResponse = await fetch(backendUrl, buildProxyRequest(request, url, backendUrl), {
-      cf: { cacheEverything: false }
-    });
+    const upstreamResponse = await fetch(
+      backendUrl,
+      buildProxyRequest(request, url, backendUrl),
+      {
+        cf: { cacheEverything: false },
+      },
+    );
 
     return withCors(copyResponse(upstreamResponse));
-  }
+  },
 };
 
 function isHandledPath(pathname) {
-  return pathname === MCP_PATH || pathname === EVENTS_PATH || pathname === MANIFEST_PATH;
+  return (
+    pathname === MCP_PATH ||
+    pathname === EVENTS_PATH ||
+    pathname === MANIFEST_PATH
+  );
 }
 
 function getBackendUrl(env, pathname, search) {
@@ -91,7 +103,10 @@ function getBackendUrl(env, pathname, search) {
     return null;
   }
 
-  return new URL(pathname + search, ensureTrailingSlash(backendOrigin)).toString();
+  return new URL(
+    pathname + search,
+    ensureTrailingSlash(backendOrigin),
+  ).toString();
 }
 
 function validateBearerToken(request, env) {
@@ -111,7 +126,11 @@ function validateBearerToken(request, env) {
   }
 
   const expectedToken = env.MCP_BEARER_TOKEN?.trim();
-  if (expectedToken && token !== expectedToken) {
+  if (!expectedToken) {
+    return jsonResponse(503, { error: "MCP_BEARER_TOKEN is not configured" });
+  }
+
+  if (token !== expectedToken) {
     return jsonResponse(401, { error: "Invalid bearer token" });
   }
 
@@ -127,8 +146,11 @@ function buildProxyRequest(request, url, backendUrl) {
   return new Request(backendUrl, {
     method: request.method,
     headers,
-    body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
-    redirect: "manual"
+    body:
+      request.method === "GET" || request.method === "HEAD"
+        ? undefined
+        : request.body,
+    redirect: "manual",
   });
 }
 
@@ -139,7 +161,7 @@ function copyResponse(response) {
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
-    headers
+    headers,
   });
 }
 
@@ -152,7 +174,7 @@ function withCors(response) {
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
-    headers
+    headers,
   });
 }
 
@@ -161,11 +183,13 @@ function jsonResponse(status, payload) {
     status,
     headers: {
       "Content-Type": "application/json",
-      "Cache-Control": "no-store"
-    }
+      "Cache-Control": "no-store",
+    },
   });
 }
 
 function ensureTrailingSlash(value) {
   return value.endsWith("/") ? value : value + "/";
 }
+
+export default mcpProxyWorker;

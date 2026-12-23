@@ -84,7 +84,11 @@ function validateBearerToken(request, env) {
   }
 
   const expectedToken = env.MCP_BEARER_TOKEN?.trim();
-  if (expectedToken && token !== expectedToken) {
+  if (!expectedToken) {
+    return jsonResponse(503, { error: "MCP_BEARER_TOKEN is not configured" });
+  }
+
+  if (token !== expectedToken) {
     return jsonResponse(401, { error: "Invalid bearer token" });
   }
 
