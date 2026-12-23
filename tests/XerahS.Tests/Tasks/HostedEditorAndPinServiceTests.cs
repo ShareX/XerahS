@@ -28,6 +28,7 @@ using System.Reflection;
 using NUnit.Framework;
 using SkiaSharp;
 using XerahS.Core;
+using XerahS.Core.Hotkeys;
 using XerahS.Core.Tasks.Processors;
 using XerahS.Platform.Abstractions;
 
@@ -191,6 +192,43 @@ public sealed class HostedEditorAndPinServiceTests
             Assert.That(info.FilePath, Is.Empty);
             Assert.That(info.IsUploadJob, Is.False);
             Assert.That(settings.AfterCaptureJob, Is.EqualTo(AfterCaptureTasks.CopyImageToClipboard));
+        });
+    }
+
+    [Test]
+    public async Task WorkflowRun_OmaSnapCopyOnly_LeavesSavedWorkflowUnchanged()
+    {
+        const AfterCaptureTasks configured = AfterCaptureTasks.AnnotateMedia |
+                                             AfterCaptureTasks.SaveImageToFile |
+                                             AfterCaptureTasks.UploadImageToHost;
+        var engine = new StubHostedCaptureEngine(new HostedCaptureResult
+        {
+            Status = HostedCaptureStatus.Ok,
+            ImagePath = WriteTestPng(12, 6, SKColors.Blue),
+            Action = "copy"
+        });
+        HostedEditorAndPinService.EngineProvider = () => engine;
+        HostedEditorAndPinService.QuickCopyAndDiscardSettingProvider = () => true;
+        InitializePlatformWithClipboard(new RecordingClipboard());
+
+        var workflow = new WorkflowSettings();
+        workflow.TaskSettings.AfterCaptureJob = configured;
+        workflow.TaskSettings.AfterUploadJob = AfterUploadTasks.CopyURLToClipboard;
+
+        using var bitmap = new SKBitmap(8, 8);
+        TaskSettings run = XerahS.Core.Helpers.TaskHelpers.CreateRunSettings(workflow)!;
+        var info = new TaskInfo(run)
+        {
+            Job = TaskJob.Job,
+            Metadata = new TaskMetadata(bitmap)
+        };
+        await new CaptureJobProcessor().ProcessAsync(info, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.AfterCaptureJob, Is.EqualTo(AfterCaptureTasks.CopyImageToClipboard));
+            Assert.That(workflow.TaskSettings.AfterCaptureJob, Is.EqualTo(configured));
+            Assert.That(workflow.TaskSettings.AfterUploadJob, Is.EqualTo(AfterUploadTasks.CopyURLToClipboard));
         });
     }
 

@@ -69,8 +69,15 @@ public static partial class TaskHelpers
         }
 
         XerahS.Common.TroubleshootingHelper.Log(logCategory, "EXECUTE_WORKFLOW", $"Calling ExecuteJob, TaskSettings={workflow.TaskSettings != null}");
-        await ExecuteJob(workflow.Job, workflow.TaskSettings, id, hideMainWindow);
+        await ExecuteJob(workflow.Job, CreateRunSettings(workflow), id, hideMainWindow);
     }
+
+    /// <summary>
+    /// Copies the workflow settings for one run. Processors change them while they run (after-capture
+    /// choices, OmaSnap copy-only), and those changes must not reach the saved workflow.
+    /// </summary>
+    internal static TaskSettings? CreateRunSettings(Core.Hotkeys.WorkflowSettings workflow) =>
+        workflow.TaskSettings == null ? null : WatchFolderManager.CloneTaskSettings(workflow.TaskSettings);
 
     /// <summary>
     /// Execute a job with optional window hiding for UI-triggered captures.

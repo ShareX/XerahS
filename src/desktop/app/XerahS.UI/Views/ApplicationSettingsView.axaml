@@ -1128,7 +1128,7 @@
                                                        TextWrapping="Wrap"/>
                                             <CheckBox IsChecked="{Binding LinuxOmaSnapQuickCopyAndDiscard}"
                                                       Content="Click to copy, right-click or Esc to discard"
-                                                      ToolTip.Tip="In the OmaSnap editor, clicking the image before you pick a tool copies it and closes, without saving or uploading. Right-click or Esc throws the capture away. When off, Esc keeps the original capture."
+                                                      ToolTip.Tip="In the OmaSnap editor, clicking the image before you pick a tool copies it and closes, without saving or uploading. The editor's Copy button and Ctrl+C do the same; press Enter to save and upload as usual. Right-click or Esc throws the capture away. When off, Esc keeps the original capture."
                                                       AutomationProperties.Name="OmaSnap Click To Copy"/>
                                         </StackPanel>
                                     </StackPanel>
