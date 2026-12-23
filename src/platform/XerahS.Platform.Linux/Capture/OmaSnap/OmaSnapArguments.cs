@@ -34,6 +34,9 @@ internal static class OmaSnapArguments
 {
     public const string HostName = "xerahs";
 
+    // XerahS keeps its own history. OmaSnap must not keep a second, unredacted copy of a capture.
+    private const string NoRecents = "--no-recents";
+
     public static string TargetName(HostedCaptureTarget target) => target switch
     {
         HostedCaptureTarget.Smart => "smart",
@@ -46,7 +49,7 @@ internal static class OmaSnapArguments
 
     public static IReadOnlyList<string> Capture(HostedCaptureRequest request, string outputPath, string resultPath)
     {
-        var args = new List<string> { "--host", HostName, "--output", outputPath, "--result-json", resultPath };
+        var args = new List<string> { "--host", HostName, "--output", outputPath, "--result-json", resultPath, NoRecents };
 
         switch (request.Target)
         {
@@ -79,11 +82,6 @@ internal static class OmaSnapArguments
             args.Add(NormalizeEditor(request.Editor));
         }
 
-        if (request.DisableRecents)
-        {
-            args.Add("--no-recents");
-        }
-
         return args;
     }
 
@@ -102,7 +100,8 @@ internal static class OmaSnapArguments
             "--file", inputPath,
             "--output", outputPath,
             "--result-json", resultPath,
-            "--editor", NormalizeEditor(editor)
+            "--editor", NormalizeEditor(editor),
+            NoRecents
         };
 
         if (!string.IsNullOrWhiteSpace(monitor))

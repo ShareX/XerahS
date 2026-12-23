@@ -55,8 +55,6 @@ public sealed record HostedCaptureRequest(HostedCaptureTarget Target)
 
     /// <summary>Open the engine's annotation editor before returning ("overlay" or "window").</summary>
     public string? Editor { get; init; }
-
-    public bool DisableRecents { get; init; }
 }
 
 /// <summary>Options for opening a hosted annotation editor on an existing PNG.</summary>

@@ -295,7 +295,7 @@ public class OmaSnapClientTests
         Assert.That(argv, Is.EqualTo(new[]
         {
             "--host", "xerahs", "--file", input, "--output", result.ImagePath!,
-            "--result-json", argv[7], "--editor", "window"
+            "--result-json", argv[7], "--editor", "window", "--no-recents"
         }));
     }
 
@@ -443,22 +443,21 @@ public class OmaSnapArgumentsTests
     {
         var args = OmaSnapArguments.Capture(new HostedCaptureRequest(target), "/r/out.png", "/r/out.json");
 
-        Assert.That(args, Is.EqualTo(new[] { "--host", "xerahs", "--output", "/r/out.png", "--result-json", "/r/out.json", flag }));
+        Assert.That(args, Is.EqualTo(new[] { "--host", "xerahs", "--output", "/r/out.png", "--result-json", "/r/out.json", "--no-recents", flag }));
     }
 
     [Test]
-    public void Capture_PreselectedRegionEditorAndRecents()
+    public void Capture_PreselectedRegionAndEditor_NeverKeepsRecents()
     {
         var request = new HostedCaptureRequest(HostedCaptureTarget.Region)
         {
             Region = new System.Drawing.Rectangle(10, 20, 300, 200),
-            Editor = "overlay",
-            DisableRecents = true
+            Editor = "overlay"
         };
 
         var args = OmaSnapArguments.Capture(request, "/o.png", "/o.json");
 
-        Assert.That(args.Skip(6), Is.EqualTo(new[] { "--capture-region", "--region", "10,20,300,200", "--editor", "overlay", "--no-recents" }));
+        Assert.That(args.Skip(6), Is.EqualTo(new[] { "--no-recents", "--capture-region", "--region", "10,20,300,200", "--editor", "overlay" }));
     }
 
     [Test]
@@ -492,6 +491,7 @@ public class OmaSnapArgumentsTests
     public void Annotate_AppendsOptionalMonitorAndQuickCopyFlags()
     {
         var baseArgs = OmaSnapArguments.Annotate("/in.png", "/out.png", "/res.json", "overlay");
+        Assert.That(baseArgs, Does.Contain("--no-recents"));
         Assert.That(baseArgs, Does.Not.Contain("--handoff-monitor"));
         Assert.That(baseArgs, Does.Not.Contain("--host-click-copy"));
         Assert.That(baseArgs, Does.Not.Contain("--host-esc-discards"));
@@ -500,7 +500,7 @@ public class OmaSnapArgumentsTests
         Assert.That(fullArgs, Is.EqualTo(new[]
         {
             "--host", "xerahs", "--file", "/in.png", "--output", "/out.png",
-            "--result-json", "/res.json", "--editor", "overlay",
+            "--result-json", "/res.json", "--editor", "overlay", "--no-recents",
             "--handoff-monitor", "DP-2", "--host-click-copy", "--host-esc-discards"
         }));
     }
