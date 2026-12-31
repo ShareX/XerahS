@@ -105,7 +105,7 @@ public sealed class LinuxShellIntegrationService : IShellIntegrationService
                 EnsureParentDirectory(_mimeXmlPath);
                 EnsureParentDirectory(_mimeAppsPath);
 
-                File.WriteAllText(_desktopEntryPath, BuildPluginDesktopEntry(), Encoding.UTF8);
+                File.WriteAllText(_desktopEntryPath, BuildPluginDesktopEntry(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 File.WriteAllText(_mimeXmlPath, BuildPluginMimeXml(), Encoding.UTF8);
                 UpdateMimeAppsPluginAssociation(enable: true);
             }
@@ -297,7 +297,7 @@ $"""
 [Desktop Entry]
 Type=Application
 Name=XerahS Plugin Installer
-Exec="{_processPath}" "%f"
+Exec="{_processPath}" %f
 NoDisplay=true
 MimeType={PluginMimeType};
 """;

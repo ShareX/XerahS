@@ -68,7 +68,7 @@ public sealed class LinuxStartupService : IStartupService
                     Directory.CreateDirectory(directory);
                 }
 
-                File.WriteAllText(_desktopFilePath, BuildDesktopEntry(_executablePath), Encoding.UTF8);
+                File.WriteAllText(_desktopFilePath, BuildDesktopEntry(_executablePath), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
                 return true;
             }
 
