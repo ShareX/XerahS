@@ -39,4 +39,66 @@ public sealed class NextcloudClientTests
 
         Assert.That(actual, Is.EqualTo("ShareX/Screenshots/capture.png"));
     }
+
+    [TestCase(200)]
+    [TestCase(201)]
+    [TestCase(299)]
+    public void ParsePublicShareResponse_AcceptsOcsV2SuccessCodes(int statusCode)
+    {
+        string body = $$"""
+            {
+              "ocs": {
+                "meta": { "status": "ok", "statuscode": {{statusCode}}, "message": "OK" },
+                "data": { "url": "https://cloud.example.com/s/abc123", "token": "abc123" }
+              }
+            }
+            """;
+
+        NextcloudShareInfo? share = NextcloudClient.ParsePublicShareResponse(body);
+
+        Assert.That(share, Is.Not.Null);
+        Assert.That(share!.Url, Is.EqualTo("https://cloud.example.com/s/abc123"));
+        Assert.That(share.Token, Is.EqualTo("abc123"));
+    }
+
+    [TestCase("""{"ocs":{"meta":{"status":"ok"},"data":{"url":"https://cloud.example.com/s/abc123"}}}""")]
+    [TestCase("""{"ocs":{"meta":{"status":"ok","statuscode":null},"data":{"url":"https://cloud.example.com/s/abc123"}}}""")]
+    [TestCase("""{"ocs":{"data":{"url":"https://cloud.example.com/s/abc123"}}}""")]
+    [TestCase("{}")]
+    [TestCase("")]
+    public void ParsePublicShareResponse_RejectsMissingStatusCode(string body)
+    {
+        Assert.That(
+            () => NextcloudClient.ParsePublicShareResponse(body),
+            Throws.InvalidOperationException.With.Message.EqualTo("Unknown Nextcloud share creation error."));
+    }
+
+    [TestCase(100)]
+    [TestCase(199)]
+    [TestCase(300)]
+    [TestCase(403)]
+    [TestCase(997)]
+    public void ParsePublicShareResponse_RejectsOtherCodesWithServerMessage(int statusCode)
+    {
+        string body = $$"""
+            {
+              "ocs": {
+                "meta": { "status": "failure", "statuscode": {{statusCode}}, "message": "Public upload is disabled" },
+                "data": { "url": "https://cloud.example.com/s/abc123" }
+              }
+            }
+            """;
+
+        Assert.That(
+            () => NextcloudClient.ParsePublicShareResponse(body),
+            Throws.InvalidOperationException.With.Message.EqualTo("Public upload is disabled"));
+    }
+
+    [Test]
+    public void ParsePublicShareResponse_ReturnsNullWhenSuccessHasNoUrl()
+    {
+        const string body = """{"ocs":{"meta":{"status":"ok","statuscode":200,"message":"OK"},"data":{"token":"abc123"}}}""";
+
+        Assert.That(NextcloudClient.ParsePublicShareResponse(body), Is.Null);
+    }
 }

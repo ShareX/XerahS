@@ -298,9 +298,16 @@ public sealed class NextcloudClient
             throw new InvalidOperationException(BuildHttpErrorMessage("Nextcloud OCS share creation", response, body));
         }
 
+        return ParsePublicShareResponse(body);
+    }
+
+    internal static NextcloudShareInfo? ParsePublicShareResponse(string body)
+    {
         JObject payload = ParseOcsPayload(body);
         JToken? meta = payload["ocs"]?["meta"];
-        if (meta?["statuscode"]?.Value<int?>() != 100)
+
+        // OCS v2 reports HTTP-style codes (200 on success). Only OCS v1 uses 100.
+        if (meta?["statuscode"]?.Value<int?>() is not (>= 200 and <= 299))
         {
             string message = meta?["message"]?.Value<string>() ?? "Unknown Nextcloud share creation error.";
             throw new InvalidOperationException(message);
