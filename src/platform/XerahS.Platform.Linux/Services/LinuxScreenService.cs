@@ -791,20 +791,14 @@ public sealed partial class LinuxScreenService : IScreenService
 
     private static IReadOnlyList<LinuxMonitorSnapshot> NormalizePhysicalLayout(List<RawCompositorMonitor> rawMonitors)
     {
-        var physXByLogicalCol = BuildCumulativeOrigins(
-            rawMonitors,
-            m => m.LogicalBounds.X,
-            m => m.PhysicalWidth);
-        var physYByLogicalRow = BuildCumulativeOrigins(
-            rawMonitors,
-            m => m.LogicalBounds.Y,
-            m => m.PhysicalHeight);
+        Func<RawCompositorMonitor, Point> getPhysicalOrigin = CreatePhysicalOriginSelector(rawMonitors);
 
         var result = new List<LinuxMonitorSnapshot>(rawMonitors.Count);
         foreach (RawCompositorMonitor raw in rawMonitors)
         {
-            int physX = physXByLogicalCol[raw.LogicalBounds.X];
-            int physY = physYByLogicalRow[raw.LogicalBounds.Y];
+            Point physicalOrigin = getPhysicalOrigin(raw);
+            int physX = physicalOrigin.X;
+            int physY = physicalOrigin.Y;
             var physicalBounds = new Rectangle(physX, physY, raw.PhysicalWidth, raw.PhysicalHeight);
 
             var logicalWork = new Rectangle(
@@ -846,6 +840,38 @@ public sealed partial class LinuxScreenService : IScreenService
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// With one shared scale, the compositor's layout maps directly to pixels, so offsets between
+    /// monitors are kept. With mixed scales there is no single logical-to-pixel factor, so each
+    /// distinct X is a column and each distinct Y a row, and their pixel extents are added up.
+    /// Known limit: that grid is wrong for mixed-scale monitors that are also staggered.
+    /// WaylandMonitorLayoutNormalizer in XerahS.RegionCapture must follow the same rule.
+    /// </summary>
+    private static Func<RawCompositorMonitor, Point> CreatePhysicalOriginSelector(
+        IReadOnlyList<RawCompositorMonitor> rawMonitors)
+    {
+        // GetSafeScale has already rounded every scale, so equal scales compare exactly.
+        double scale = rawMonitors[0].ScaleFactor;
+        if (rawMonitors.All(m => m.ScaleFactor == scale))
+        {
+            int minLogicalX = rawMonitors.Min(m => m.LogicalBounds.X);
+            int minLogicalY = rawMonitors.Min(m => m.LogicalBounds.Y);
+            return m => new Point(
+                (int)Math.Round((m.LogicalBounds.X - minLogicalX) * scale),
+                (int)Math.Round((m.LogicalBounds.Y - minLogicalY) * scale));
+        }
+
+        var physXByLogicalCol = BuildCumulativeOrigins(
+            rawMonitors,
+            m => m.LogicalBounds.X,
+            m => m.PhysicalWidth);
+        var physYByLogicalRow = BuildCumulativeOrigins(
+            rawMonitors,
+            m => m.LogicalBounds.Y,
+            m => m.PhysicalHeight);
+        return m => new Point(physXByLogicalCol[m.LogicalBounds.X], physYByLogicalRow[m.LogicalBounds.Y]);
     }
 
     private static Dictionary<int, int> BuildCumulativeOrigins<T>(

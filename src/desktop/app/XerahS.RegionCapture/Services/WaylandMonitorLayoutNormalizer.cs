@@ -35,6 +35,8 @@ internal readonly record struct AvaloniaScreenLayout(
 
 internal static class WaylandMonitorLayoutNormalizer
 {
+    private const double ScaleTolerance = 0.0001;
+
     private static bool UseLegacyNormalizer =>
         string.Equals(Environment.GetEnvironmentVariable("XERAHS_LEGACY_MONITOR_NORMALIZER"), "1", StringComparison.Ordinal);
 
@@ -47,14 +49,33 @@ internal static class WaylandMonitorLayoutNormalizer
 
         return UseLegacyNormalizer
             ? LegacyNormalize(screens)
-            : NormalizeCumulative(screens);
+            : NormalizeLayout(screens);
     }
 
-    private static IReadOnlyList<MonitorInfo> NormalizeCumulative(IReadOnlyList<AvaloniaScreenLayout> screens)
+    /// <summary>
+    /// With one shared scale, the compositor's layout maps directly to pixels, so offsets between
+    /// monitors are kept. With mixed scales there is no single logical-to-pixel factor, so each
+    /// distinct X is a column and each distinct Y a row, and their pixel extents are added up.
+    /// Known limit: that grid is wrong for mixed-scale monitors that are also staggered.
+    /// LinuxScreenService in XerahS.Platform.Linux must follow the same rule.
+    /// </summary>
+    private static IReadOnlyList<MonitorInfo> NormalizeLayout(IReadOnlyList<AvaloniaScreenLayout> screens)
     {
         var normalizedScreens = screens
             .Select(screen => new NormalizedScreen(screen, GetSafeScaleFactor(screen.ScaleFactor)))
             .ToArray();
+
+        double scale = normalizedScreens[0].ScaleFactor;
+        if (normalizedScreens.All(screen => Math.Abs(screen.ScaleFactor - scale) < ScaleTolerance))
+        {
+            double minLogicalX = normalizedScreens.Min(screen => screen.Layout.Bounds.X);
+            double minLogicalY = normalizedScreens.Min(screen => screen.Layout.Bounds.Y);
+
+            return BuildMonitors(
+                normalizedScreens,
+                screen => ScaleToPhysical(screen.Layout.Bounds.X - minLogicalX, scale),
+                screen => ScaleToPhysical(screen.Layout.Bounds.Y - minLogicalY, scale));
+        }
 
         var physicalXByLogicalColumn = BuildCumulativeOrigins(
             normalizedScreens,
@@ -66,7 +87,10 @@ internal static class WaylandMonitorLayoutNormalizer
             screen => screen.Layout.Bounds.Y,
             screen => screen.PhysicalHeight);
 
-        return BuildMonitors(normalizedScreens, physicalXByLogicalColumn, physicalYByLogicalRow);
+        return BuildMonitors(
+            normalizedScreens,
+            screen => physicalXByLogicalColumn[screen.Layout.Bounds.X],
+            screen => physicalYByLogicalRow[screen.Layout.Bounds.Y]);
     }
 
     private static IReadOnlyList<MonitorInfo> LegacyNormalize(IReadOnlyList<AvaloniaScreenLayout> screens)
@@ -88,7 +112,7 @@ internal static class WaylandMonitorLayoutNormalizer
 
         return BuildMonitors(
             normalizedScreens,
-            physicalXByLogicalColumn,
+            screen => physicalXByLogicalColumn[screen.Layout.Bounds.X],
             screen => physicalYByScreen[screen]);
     }
 
@@ -116,24 +140,13 @@ internal static class WaylandMonitorLayoutNormalizer
 
     private static IReadOnlyList<MonitorInfo> BuildMonitors(
         IReadOnlyList<NormalizedScreen> normalizedScreens,
-        Dictionary<double, double> physicalXByLogicalColumn,
-        Dictionary<double, double> physicalYByLogicalRow)
-    {
-        return BuildMonitors(
-            normalizedScreens,
-            physicalXByLogicalColumn,
-            screen => physicalYByLogicalRow[screen.Layout.Bounds.Y]);
-    }
-
-    private static IReadOnlyList<MonitorInfo> BuildMonitors(
-        IReadOnlyList<NormalizedScreen> normalizedScreens,
-        Dictionary<double, double> physicalXByLogicalColumn,
+        Func<NormalizedScreen, double> physicalXSelector,
         Func<NormalizedScreen, double> physicalYSelector)
     {
         var monitors = new List<MonitorInfo>(normalizedScreens.Count);
         foreach (var screen in normalizedScreens)
         {
-            double physicalX = physicalXByLogicalColumn[screen.Layout.Bounds.X];
+            double physicalX = physicalXSelector(screen);
             double physicalY = physicalYSelector(screen);
 
             var physicalBounds = new PixelRect(
